@@ -26,7 +26,8 @@
     "test:watch": "vitest",
     "cli": "tsx src/cli/index.ts",
     "lint": "eslint src/ test/",
-    "format": "prettier --write src/ test/"
+    "format": "prettier --write src/ test/",
+    "docs:build": "tsc -p docs && tsx docs/generator/build.ts"
   },
   "keywords": [
     "discord",
@@ -57,7 +58,9 @@
     "@typescript-eslint/eslint-plugin": "^8.59.4",
     "@typescript-eslint/parser": "^8.59.4",
     "eslint": "^10.4.0",
+    "marked": "^18.4.4",
     "prettier": "^3.8.3",
+    "shiki": "^4.8.2",
     "tsc-alias": "^1.8.17",
     "tsx": "^4.22.3",
     "typescript": "^6.0.3",

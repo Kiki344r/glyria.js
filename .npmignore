@@ -5,3 +5,4 @@ node_modules/
 eslint.config.ts
 .idea/
 .vscode/
+docs/
