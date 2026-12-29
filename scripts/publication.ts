@@ -1,4 +1,5 @@
-import { execFile } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
+import { once } from "node:events"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { promisify } from "node:util"
@@ -19,9 +20,32 @@ export interface PublishOptions {
 /** The package that depends on the executables of every platform. */
 const nativeConsumer = "@glyria/socket"
 
+/** Gives the terminal to npm, which asks for the second factor of the account when it publishes. */
+const runInTerminal = async (args: string[], cwd: string, shell: boolean): Promise<void> => {
+  // Ctrl+C stops npm only, so that the files changed for the publication are restored.
+  const ignore = (): void => undefined
+  process.on("SIGINT", ignore)
+  try {
+    const [code] = (await once(spawn("npm", args, { cwd, shell, stdio: "inherit" }), "exit")) as [
+      number | null,
+    ]
+    if (code !== 0) {
+      throw new Error(
+        "npm stopped. Run the same command again: it skips what is already published.",
+      )
+    }
+  } finally {
+    process.off("SIGINT", ignore)
+  }
+}
+
 const runNpm: Npm = async (args, folder) => {
   // npm is a .cmd file on Windows, which needs a shell. The arguments come from our manifests.
   const shell = process.platform === "win32"
+  if (args[0] === "publish") {
+    await runInTerminal(args, folder, shell)
+    return ""
+  }
   const { stdout } = await promisify(execFile)("npm", args, { cwd: folder, shell })
   return stdout
 }
