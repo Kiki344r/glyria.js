@@ -59,8 +59,15 @@ const loadLanguage = async (root: string, language: Language): Promise<Map<strin
       const id = file.replaceAll("\\", "/").replace(/\.md$/, "")
       const folder = posix.dirname(id)
       const section = sections.find((name) => name === folder) ?? null
-      if (!section && id !== "index") throw new Error(`${language}/${file}: unknown section "${folder}"`)
-      return { id, site: language, language, section, ...parse(file, await readFile(join(base, file), "utf8")) }
+      if (!section && id !== "index")
+        throw new Error(`${language}/${file}: unknown section "${folder}"`)
+      return {
+        id,
+        site: language,
+        language,
+        section,
+        ...parse(file, await readFile(join(base, file), "utf8")),
+      }
     }),
   )
   return new Map(pages.map((page) => [page.id, page]))

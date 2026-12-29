@@ -35,11 +35,11 @@ jobs:
           git fetch origin ${{ steps.channel.outputs.branch }}
           git merge-base --is-ancestor ${{ github.sha }} origin/${{ steps.channel.outputs.branch }} || exit 1
 
-      - name: Check that the tag matches package.json
+      - name: Check that the tag matches the packages
         run: |
-          version="v$(node -p "require('./package.json').version")"
+          version="v$(node -p "require('./packages/bot/package.json').version")"
           if [[ "$version" != "$GITHUB_REF_NAME" ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            echo "::error::Tag $GITHUB_REF_NAME does not match the package version $version"
             exit 1
           fi
 
@@ -47,6 +47,11 @@ jobs:
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
 
       - run: npm install -g npm@latest
 
@@ -56,7 +61,11 @@ jobs:
 
       - run: npm test
 
-      - run: npm run build --if-present
+      - run: npm run test:go
+
+      - run: npm run build
+
+      - run: npm run build:native
 
       - name: Publish
-        run: npm publish --access public --tag ${{ steps.channel.outputs.npm_tag }}
+        run: npx tsx scripts/publish.ts ${{ steps.channel.outputs.npm_tag }}

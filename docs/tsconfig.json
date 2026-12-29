@@ -1,9 +1,16 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "..",
     "noEmit": true,
-    "lib": ["ES2023"]
+    "lib": [
+      "ES2023"
+    ],
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false
   },
-  "include": ["./**/*.ts"]
+  "include": [
+    "./**/*.ts"
+  ]
 }

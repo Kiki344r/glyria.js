@@ -1,57 +1,22 @@
 {
-  "name": "@glyria/bot",
-  "version": "2.0.0-dev.0",
+  "name": "glyria-monorepo",
+  "private": true,
   "type": "module",
-  "description": "The Discord bot framework with a clean DX — built on top of discord.js",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Kiki344r/glyria.js"
-  },
-  "homepage": "https://js.glyria.app",
-  "bugs": {
-    "url": "https://github.com/Kiki344r/glyria.js/issues"
-  },
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "scripts": {
-    "build": "tsc",
-    "prepublishOnly": "npm run build",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "cli": "tsx src/cli/index.ts",
-    "lint": "eslint src/ test/",
-    "format": "prettier --write src/ test/",
-    "docs:build": "tsc -p docs && tsx docs/generator/build.ts"
-  },
-  "keywords": [
-    "discord",
-    "discord-bot",
-    "discord.js",
-    "framework",
-    "bot",
-    "slash-commands",
-    "embeds-v2",
-    "typescript"
+  "workspaces": [
+    "packages/*",
+    "!packages/native-*"
   ],
-  "author": {
-    "name": "Glyria",
-    "email": "contact@glyria.app",
-    "url": "https://glyria.app"
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run",
+    "test:go": "cd go && go vet ./... && go test ./...",
+    "test:watch": "vitest",
+    "lint": "eslint packages scripts",
+    "format": "prettier --write packages",
+    "docs:build": "tsc -p docs && tsx docs/generator/build.ts",
+    "build:native": "tsx scripts/build-native.ts"
   },
   "license": "Apache-2.0",
-  "dependencies": {
-    "chokidar": "^5.0.0",
-    "discord.js": "^14.x",
-    "dotenv": "^17.4.2",
-    "jiti": "^2.7.0",
-    "picocolors": "^1.1.1"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^25.9.1",
@@ -61,12 +26,11 @@
     "marked": "^18.4.4",
     "prettier": "^3.8.3",
     "shiki": "^4.8.2",
-    "tsc-alias": "^1.8.17",
     "tsx": "^4.22.3",
     "typescript": "^6.0.3",
     "vitest": "^2.0.0"
   },
-  "bin": {
-    "glyria": "./dist/cli/index.js"
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -33,20 +33,32 @@ const property = (value: Property) => {
   ])
 }
 
-const section = (title: string, items: string[]) => items.length > 0 && join([`## ${title}`, ...items])
+const section = (title: string, items: string[]) =>
+  items.length > 0 && join([`## ${title}`, ...items])
 
 /** Page body for language models. Always in English, like the TSDoc comments. */
 export const symbolMarkdown = (symbol: ApiSymbol) => {
+  const type = symbol.kind === "interface" || symbol.kind === "type" ? "type " : ""
+  const imported = code(`import ${type}{ ${symbol.name} } from "${symbol.package}"`)
   if (symbol.kind === "function") {
-    return join(symbol.signatures.map((value) => signature(`function ${symbol.name}`, value, value.doc)))
+    return join([
+      imported,
+      ...symbol.signatures.map((value) => signature(`function ${symbol.name}`, value, value.doc)),
+    ])
   }
   return join([
+    imported,
     code(symbol.declaration),
     docText({ ...symbol.doc, summary: "" }),
-    section("Constructors", symbol.constructors.map((value) => signature("constructor", value))),
+    section(
+      "Constructors",
+      symbol.constructors.map((value) => signature("constructor", value)),
+    ),
     section(
       "Members",
-      symbol.members.map((member) => join([`### ${member.name}`, code(`${member.name} = ${member.value}`), docText(member.doc)])),
+      symbol.members.map((member) =>
+        join([`### ${member.name}`, code(`${member.name} = ${member.value}`), docText(member.doc)]),
+      ),
     ),
     section("Properties", symbol.properties.map(property)),
     section(
@@ -55,7 +67,9 @@ export const symbolMarkdown = (symbol: ApiSymbol) => {
         join([
           `### ${method.name}()`,
           method.inheritedFrom !== null && `Inherited from \`${method.inheritedFrom}\`.`,
-          ...method.signatures.map((value) => signature(`${method.isStatic ? "static " : ""}${method.name}`, value)),
+          ...method.signatures.map((value) =>
+            signature(`${method.isStatic ? "static " : ""}${method.name}`, value),
+          ),
         ]),
       ),
     ),

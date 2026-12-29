@@ -12,7 +12,10 @@ export const searchIndex = ({ pages }: Site) => {
     const path = `${page.id}.html`
     if (!page.symbol) return [[page.title, path, "page"]]
     const { name, kind, properties, methods, events, members } = page.symbol
-    const own = (items: { name: string; anchor: string; inheritedFrom?: string | null }[], label: string) =>
+    const own = (
+      items: { name: string; anchor: string; inheritedFrom?: string | null }[],
+      label: string,
+    ) =>
       items
         .filter((item) => !item.inheritedFrom)
         .map((item): Entry => [`${name}.${item.name}`, `${path}#${item.anchor}`, label])

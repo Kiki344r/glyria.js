@@ -58,6 +58,10 @@ export interface ApiSymbol {
   name: string
   /** TypeScript declaration, without its members. */
   declaration: string
+  /** Package to import it from. */
+  package: string
+  /** Index of its group in `referenceGroups`. */
+  group: number
   doc: Doc
   source: { file: string; line: number }
   constructors: Signature[]
@@ -70,7 +74,10 @@ export interface ApiSymbol {
 }
 
 /** `login(token?: string): Promise<void>` */
-export const signatureText = (name: string, { typeParameters, parameters, returnType }: Signature) => {
+export const signatureText = (
+  name: string,
+  { typeParameters, parameters, returnType }: Signature,
+) => {
   const list = parameters.map((p) => `${p.name}${p.optional ? "?" : ""}: ${p.type}`).join(", ")
   return `${name}${typeParameters}(${list})${returnType ? `: ${returnType}` : ""}`
 }

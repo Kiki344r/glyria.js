@@ -14,7 +14,8 @@ export const landingPath = (language: Language) =>
 export const htmlPath = (page: Page) => `${page.site}/${page.id}.html`
 
 /** Link from one page to another. */
-export const linkBetween = (from: Page, to: Page, suffix = "") => relative(htmlPath(from), htmlPath(to)) + suffix
+export const linkBetween = (from: Page, to: Page, suffix = "") =>
+  relative(htmlPath(from), htmlPath(to)) + suffix
 
 /** An untranslated page has no Markdown of its own: it points to the original. */
 export const markdownPath = (page: Page) => `${page.language}/${page.id}.html.md`

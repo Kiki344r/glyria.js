@@ -6,7 +6,8 @@ Framework TypeScript pour créer des bots Discord (`@glyria/bot`). La branche `v
 
 **Lis [PROJECT.md](./PROJECT.md) avant toute tâche.** Il définit l'architecture, les règles à respecter et les étapes.
 
-- Le code de `v2` vient de la v1 et ne respecte pas encore tout `PROJECT.md`. En cas de conflit, `PROJECT.md` l'emporte sur le code existant.
+- Le code v2 vit dans `packages/` (TypeScript) et `go/` (modules Go). Le code de la v1 reste dans l'historique git : `git show 9640cbd:src/<fichier>`.
+- En cas de conflit, `PROJECT.md` l'emporte sur le code existant.
 - Ne tranche pas seul un point de la section « À trancher » : demande.
 - Quand une décision est prise ou change, mets `PROJECT.md` à jour dans le même changement.
 
@@ -21,9 +22,10 @@ Framework TypeScript pour créer des bots Discord (`@glyria/bot`). La branche `v
 - Range par domaine (`gateway/`, `rest/`, `cache/`, `commands/`…), pas dans des dossiers fourre-tout.
 - Vise une dizaine de fichiers par dossier. Au-delà d'une quinzaine, découpe en sous-dossiers qui ont un sens.
 - Un fichier a une seule responsabilité. S'il devient long ou en mélange plusieurs, découpe-le.
-- L'API publique passe uniquement par `src/index.ts`. Le reste est interne.
+- L'API publique d'un paquet passe uniquement par son `src/index.ts`. Le reste est interne.
+- Un paquet importe un autre par son nom (`@glyria/core`), jamais par un chemin. Les dépendances permises sont dans `eslint.config.ts` et `PROJECT.md`.
 - Pas de code mort, de doublon ni d'abstraction « au cas où ».
-- Range les tests de `test/` selon la même structure que `src/`.
+- Range les tests de `packages/<nom>/test/` selon la même structure que son `src/`.
 
 ## Documentation (`docs/`)
 
@@ -60,7 +62,7 @@ docs/
 
 Elle suit le modèle de la doc de discord.js : déclaration, sommaire, constructeurs, propriétés, méthodes, événements, avec badges `readonly`, `static`, `optional`, `deprecated` et types cliquables. **N'écris jamais une page de référence à la main** : corrige le type ou le commentaire TSDoc.
 
-- `referenceEntry` dans `site.config.ts` désigne le fichier dont les exports sont documentés. Il vise `docs/sample/` pour l'instant. Passe-le à `src/index.ts` et supprime `docs/sample/` dès que l'API v2 existe.
+- `referenceEntry` dans `site.config.ts` désigne le fichier dont les exports sont documentés. Il vise `docs/sample/` pour l'instant. Passe-le à `packages/bot/src/index.ts` et supprime `docs/sample/` dès que l'API v2 existe.
 - Tags pris en compte : `@param`, `@returns`, `@throws`, `@example`, `@deprecated`, `@internal` (masque le symbole) et `{@link Symbole}`.
 - `@events NomDeLInterface` sur une classe affiche les événements décrits par cette interface.
 - Écris les types explicitement dans l'API publique : la doc reprend ce texte et en fait des liens.
@@ -76,20 +78,22 @@ Elle suit le modèle de la doc de discord.js : déclaration, sommaire, construct
 
 ### Publication
 
-`.github/workflows/docs.yml` publie `docs/dist/` sur GitHub Pages à chaque push sur `v2` qui touche `docs/` ou `src/`. L'adresse du site vient des réglages Pages du dépôt, via `SITE_URL`.
+`.github/workflows/docs.yml` publie `docs/dist/` sur GitHub Pages à chaque push sur `v2` qui touche `docs/` ou `packages/`. L'adresse du site vient des réglages Pages du dépôt, via `SITE_URL`.
 
 ## Code
 
 - TypeScript strict, ESM : les imports relatifs finissent par `.js`.
 - Style Prettier du repo : pas de point-virgule, guillemets doubles, 100 colonnes.
 - Tout export public a un commentaire TSDoc en anglais, avec un `@example` quand l'usage n'est pas évident.
+- Go : `gofmt`, bibliothèque standard par défaut. Le protocole du socket existe en double, dans `go/internal/socket` et `packages/socket` : modifie toujours les deux.
 
 ## Vérifier
 
 ```bash
 npm test            # vitest
+npm run test:go     # go vet et go test, si `go/` ou `packages/socket` change
 npm run lint        # eslint
-npx tsc --noEmit    # types
+npm run build       # types et compilation
 npm run docs:build  # doc, liens internes compris
 ```
 

@@ -1,4 +1,4 @@
-import { languages, repoUrl, sections, siteUrl, strings } from "../site.config.js"
+import { languages, referenceGroups, repoUrl, sections, siteUrl, strings } from "../site.config.js"
 import { isReference } from "./content.js"
 import type { Page, Site } from "./content.js"
 import { htmlPath, landingPath, linkBetween, markdownPath, relative } from "./links.js"
@@ -17,12 +17,21 @@ const navigation = (page: Page, { pages }: Site) => {
     return `<li><a href="${linkBetween(page, other)}"${current}>${escapeHtml(other.title)}</a></li>`
   }
   const home = visible.filter((other) => other.section === null).map(item)
+  /** Reference symbols are listed by domain inside each kind. */
+  const entries = (own: Page[]) => {
+    if (!isReference(page)) return own.map(item)
+    return referenceGroups.flatMap(({ title }, group) => {
+      const members = own.filter((other) => other.symbol?.group === group)
+      if (!members.length) return []
+      return `<li><p>${escapeHtml(title[page.site])}</p><ul>${members.map(item).join("")}</ul></li>`
+    })
+  }
   const groups = sections.flatMap((section) => {
     const own = visible.filter((other) => other.section === section)
     if (!own.length) return []
     const open = visible.length <= openGroupsLimit || section === page.section ? " open" : ""
     const count = isReference(page) ? ` <span>${own.length}</span>` : ""
-    return `<details${open}><summary>${text.sections[section]}${count}</summary><ul>${own.map(item).join("")}</ul></details>`
+    return `<details${open}><summary>${text.sections[section]}${count}</summary><ul>${entries(own).join("")}</ul></details>`
   })
   return `<ul>${home.join("")}</ul>${groups.join("\n")}`
 }
@@ -44,7 +53,10 @@ ${render(page.body)}`
     `<a href="${to(`${page.site}/${target}`)}"${active ? ' aria-current="true"' : ""}>${label}</a>`
 
   const alternates = languages
-    .map((lang) => `<link rel="alternate" hreflang="${lang}" href="${siteUrl}/${lang}/${page.id}.html">`)
+    .map(
+      (lang) =>
+        `<link rel="alternate" hreflang="${lang}" href="${siteUrl}/${lang}/${page.id}.html">`,
+    )
     .join("\n")
   const languageLinks = languages
     .map((lang) => {
@@ -54,10 +66,15 @@ ${render(page.body)}`
     .join("")
   const toc = headings
     .filter(({ level }) => level <= 3)
-    .map(({ id, text: label, level }) => `<li class="level-${level}"><a href="#${id}">${label}</a></li>`)
+    .map(
+      ({ id, text: label, level }) =>
+        `<li class="level-${level}"><a href="#${id}">${label}</a></li>`,
+    )
     .join("")
   const untranslated =
-    page.language === page.site || isReference(page) ? "" : `<p class="notice" lang="${page.site}">${text.untranslated}</p>`
+    page.language === page.site || isReference(page)
+      ? ""
+      : `<p class="notice" lang="${page.site}">${text.untranslated}</p>`
 
   return `<!doctype html>
 <html lang="${page.site}">
@@ -91,7 +108,6 @@ ${navigation(page, site)}
 </div>
 </nav>
 <main id="main-content">
-<p class="notice">${text.preview}</p>
 ${untranslated}
 <article lang="${page.language}">
 ${article}

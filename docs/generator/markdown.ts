@@ -10,7 +10,11 @@ export interface Heading {
 }
 
 export const escapeHtml = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
 
 const slugify = (text: string) =>
   text
@@ -22,7 +26,7 @@ const slugify = (text: string) =>
 
 const highlighter = await createHighlighter({
   themes: [createCssVariablesTheme({ name: "glyria", variablePrefix: "--code-" })],
-  langs: ["ts", "bash", "json"],
+  langs: ["ts", "js", "bash", "json", "ini", "dockerfile"],
 })
 
 /** Colors a code block. The colors come from `theme/tokens.css`. */

@@ -7,7 +7,72 @@ export const repoUrl = "https://github.com/Kiki344r/glyria.js"
 export const sourceBranch = "v2"
 
 /** File whose exports become the reference, from the repository root. */
-export const referenceEntry = "docs/sample/index.ts"
+export const referenceEntry = "packages/bot/src/index.ts"
+/** Optional packages, documented in the same reference. */
+export const extraReferenceEntries = [
+  "packages/cache/src/index.ts",
+  "packages/testing/src/index.ts",
+]
+
+/**
+ * Groups of the reference, in navigation order. A symbol belongs to the first group whose folder
+ * contains its source file. `title` has one entry per language.
+ */
+export const referenceGroups: { folders: string[]; title: Record<"en" | "fr", string> }[] = [
+  {
+    folders: ["packages/bot/src/commands/", "packages/bot/src/events/"],
+    title: { en: "Commands and events", fr: "Commandes et événements" },
+  },
+  {
+    folders: ["packages/bot/src/components/"],
+    title: { en: "Components", fr: "Composants" },
+  },
+  {
+    folders: ["packages/bot/src/context/"],
+    title: { en: "Contexts (ctx)", fr: "Contextes (ctx)" },
+  },
+  {
+    folders: ["packages/bot/src/messages/"],
+    title: { en: "Message builders", fr: "Constructeurs de messages" },
+  },
+  {
+    folders: ["packages/bot/src/config/", "packages/bot/src/runtime/"],
+    title: { en: "Configuration and runtime", fr: "Configuration et exécution" },
+  },
+  {
+    folders: ["packages/core/src/client/", "packages/core/src/events/"],
+    title: { en: "Client and Discord events", fr: "Client et événements Discord" },
+  },
+  {
+    folders: ["packages/core/src/structures/channels/"],
+    title: { en: "Channels", fr: "Salons" },
+  },
+  {
+    folders: ["packages/core/src/structures/"],
+    title: { en: "Structures", fr: "Structures" },
+  },
+  { folders: ["packages/core/src/managers/"], title: { en: "Managers", fr: "Managers" } },
+  {
+    folders: [
+      "packages/core/src/messages/",
+      "packages/core/src/interactions/",
+      "packages/core/src/permissions/",
+    ],
+    title: { en: "Messages and permissions", fr: "Messages et permissions" },
+  },
+  {
+    folders: [
+      "packages/core/src/cache/",
+      "packages/core/src/store/",
+      "packages/core/src/rest/",
+      "packages/core/src/gateway/",
+      "packages/cache/",
+    ],
+    title: { en: "Cache, store and API", fr: "Cache, store et API" },
+  },
+  { folders: ["packages/testing/"], title: { en: "Testing", fr: "Tests" } },
+  { folders: ["node_modules/"], title: { en: "Discord numbers", fr: "Nombres de Discord" } },
+]
 
 /** Types that are not ours but deserve a link. */
 const mdn = "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects"
@@ -51,8 +116,6 @@ interface Strings {
   onThisPage: string
   markdown: string
   untranslated: string
-  /** Shown on every page, HTML and Markdown. Remove once the content is real. */
-  preview: string
   guide: string
   search: string
   noResults: string
@@ -84,7 +147,6 @@ export const strings: Record<Language, Strings> = {
     onThisPage: "On this page",
     markdown: "View as Markdown",
     untranslated: "This page is not translated yet.",
-    preview: "Design preview: this content is placeholder text and does not describe a released API.",
     sections: {
       guide: "Guide",
       modules: "Official modules",
@@ -102,7 +164,8 @@ export const strings: Record<Language, Strings> = {
     noResults: "No result",
     reference: {
       title: "API reference",
-      description: "Every class, function, enum, interface, type and variable exported by Glyria.js.",
+      description:
+        "Every class, function, enum, interface, type and variable exported by Glyria.js.",
       contents: "Table of contents",
       constructors: "Constructors",
       properties: "Properties",
@@ -125,7 +188,6 @@ export const strings: Record<Language, Strings> = {
     onThisPage: "Sur cette page",
     markdown: "Voir en Markdown",
     untranslated: "Cette page n'est pas encore traduite.",
-    preview: "Aperçu du design : ce contenu est fictif et ne décrit pas une API publiée.",
     sections: {
       guide: "Guide",
       modules: "Modules officiels",
@@ -143,7 +205,8 @@ export const strings: Record<Language, Strings> = {
     noResults: "Aucun résultat",
     reference: {
       title: "Référence de l'API",
-      description: "Toutes les classes, fonctions, enums, interfaces, types et variables de Glyria.js.",
+      description:
+        "Toutes les classes, fonctions, enums, interfaces, types et variables de Glyria.js.",
       contents: "Sommaire",
       constructors: "Constructeurs",
       properties: "Propriétés",

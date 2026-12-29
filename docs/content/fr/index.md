@@ -1,27 +1,33 @@
 ---
-title: Glyria.js
-description: Un framework TypeScript pour bots Discord, qui reste simple quand votre bot grandit.
+title: Documentation
+description: Guides et référence de Glyria.js, le framework TypeScript pour bots Discord.
+order: 0
 ---
 
-```ts
-import { GlyriaCommand } from "@glyria/bot"
+Glyria.js est un framework TypeScript pour créer des bots Discord. Vous installez un seul paquet, `@glyria/bot`.
 
-export default new GlyriaCommand()
-  .setName("ping")
-  .setDescription("Vérifie que le bot répond")
-  .execute(async (ctx) => {
-    await ctx.success("Pong !")
-  })
-```
+## Commencer
 
-## Pour commencer
+- [Installation et premier bot](guide/installation.md)
+- [Commandes](guide/commands.md)
+- [Répondre](guide/replying.md)
+- [Composants](guide/components.md)
+- [Événements et intents](guide/events.md)
+- [Référence de l'API](reference/index.md)
 
-- [Installation](guide/installation.md) : créer un projet et le lancer
-- [Commandes](guide/commands.md) : options, réponses et déploiement
-- [Cache](modules/cache.md) : ajouter un cache quand il devient utile
+## La forme d'un projet
 
-## Chercher une référence
+Un bot n'a pas de fichier d'entrée. Glyria charge ces fichiers :
 
-- `GlyriaClient` connecte votre bot à Discord
-- `GlyriaCommand` définit une commande slash
-- [glyria deploy](cli/deploy.md) enregistre vos commandes
+| Chemin | Contenu |
+|---|---|
+| `glyria.config.ts` | Intents, présence, cache, store, thème |
+| `src/commands/` | Une commande par fichier, en export par défaut |
+| `src/events/` | Un écouteur d'événement par fichier, en export par défaut |
+| `src/components/` | Un bouton, un menu ou un formulaire par fichier, en export par défaut |
+
+Les dossiers peuvent contenir des sous-dossiers.
+
+## Pour les assistants IA
+
+Chaque page existe aussi en Markdown : ajoutez `.md` à son adresse. `llms.txt` liste les pages, et `llms-full.txt` les contient toutes.

@@ -1,0 +1,36 @@
+{
+  "name": "@glyria/native-darwin-x64",
+  "version": "2.0.0-dev.1",
+  "description": "Glyria.js executable for macOS x64",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Glyria",
+    "email": "contact@glyria.app",
+    "url": "https://glyria.app"
+  },
+  "homepage": "https://js.glyria.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kiki344r/glyria.js",
+    "directory": "packages/native-darwin-x64"
+  },
+  "bugs": {
+    "url": "https://github.com/Kiki344r/glyria.js/issues"
+  },
+  "files": [
+    "bin"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "preferUnplugged": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

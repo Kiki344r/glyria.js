@@ -1,0 +1,63 @@
+{
+  "name": "@glyria/bot",
+  "version": "2.0.0-dev.1",
+  "description": "The Discord bot framework with a clean DX",
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "framework",
+    "bot",
+    "slash-commands",
+    "components-v2",
+    "typescript"
+  ],
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Glyria",
+    "email": "contact@glyria.app",
+    "url": "https://glyria.app"
+  },
+  "homepage": "https://js.glyria.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kiki344r/glyria.js",
+    "directory": "packages/bot"
+  },
+  "bugs": {
+    "url": "https://github.com/Kiki344r/glyria.js/issues"
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "template"
+  ],
+  "bin": {
+    "glyria": "./dist/cli/bin.js"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@glyria/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@glyria/core": "2.0.0-dev.1",
+    "@glyria/gateway": "2.0.0-dev.1",
+    "@glyria/rest": "2.0.0-dev.1",
+    "@glyria/socket": "2.0.0-dev.1",
+    "chokidar": "^5.0.0",
+    "jiti": "^2.7.0"
+  },
+  "scripts": {
+    "prepack": "node -e \"fs.copyFileSync('../../README.md','README.md')\""
+  }
+}

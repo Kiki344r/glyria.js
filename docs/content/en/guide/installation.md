@@ -1,33 +1,78 @@
 ---
-title: Installation
-description: Create a project, add your token and start the bot.
+title: Installation and first bot
+description: Create a project, paste your token and start a bot.
 order: 1
 ---
 
-## Create the project
+## Requirements
 
-You need Node.js 22 or later.
+- Node.js 22 or newer.
+- A bot token, from the Bot page of the [Developer Portal](https://discord.com/developers/applications).
+
+Glyria.js 2 is in development. It is published under the `v2-dev` tag of npm.
+
+## Create a project
 
 ```bash
-npm install @glyria/bot
-npx glyria init
+npx @glyria/bot@v2-dev init my-bot
+cd my-bot
+npm install
 ```
 
 ## Add your token
 
-Copy the token from the Discord developer portal into `.env`.
+`glyria init` creates a `.env` file. Paste the token after `TOKEN=`.
 
 ```bash
-TOKEN=your_bot_token
+TOKEN=paste_your_token_here
 ```
+
+Never commit this file. The `.gitignore` of the project already lists it.
+
+## Register the commands
+
+```bash
+npm run deploy
+```
+
+Discord must know your commands before users see them. Run it again each time you add, remove or change the definition of a command. The end of the output gives a link that adds the bot to a server.
 
 ## Start the bot
 
 ```bash
-npx glyria deploy
-npx glyria dev
+npm run dev
 ```
 
-`glyria deploy` registers the commands. `glyria dev` starts the bot and restarts it on every save.
+The bot restarts on every save. Type `/ping` in your server.
 
-Next, write your first [command](commands.md).
+## The configuration
+
+```ts
+// glyria.config.ts
+import { defineGlyriaConfig } from "@glyria/bot"
+
+export default defineGlyriaConfig({
+  // Events your bot receives. Commands and components need none.
+  intents: ["Guilds"],
+  presence: { activity: { type: "watching", name: "your server" } },
+})
+```
+
+See [every option](../configuration/glyria-config.md).
+
+## A first command
+
+```ts
+// src/commands/hello.ts
+import { GlyriaCommand } from "@glyria/bot"
+
+export default new GlyriaCommand()
+  .setName("hello")
+  .setDescription("Say hello")
+  .addUserOption((option) => option.setName("user").setDescription("Who to greet").setRequired())
+  .execute(async (ctx) => {
+    await ctx.success(`Hello ${ctx.options.user}!`)
+  })
+```
+
+Run `npm run deploy`, and `/hello` appears in Discord. Next: [commands](commands.md).

@@ -21,8 +21,8 @@ A single workflow, `.github/workflows/publish.yml`, handles every channel — np
 - It triggers on any tag matching `v*`.
 - It inspects the tag name: if it matches `v2.*-dev*`, it's a v2 pre-release (branch `v2`, npm dist-tag `v2-dev`); if it otherwise contains `-dev`, it treats the release as a dev pre-release (branch `dev`, npm dist-tag `dev`); otherwise it's a stable release (branch `main`, npm dist-tag `latest`).
 - It verifies the pushed commit is already an ancestor of that branch before publishing, so a tag can't accidentally publish code that never went through review on that branch.
-- It verifies that the tag matches the version in `package.json`.
-- It publishes with `npm publish --access public --tag <v2-dev|dev|latest>` accordingly.
+- It verifies that the tag matches the version of the packages.
+- On `v2`, it builds the TypeScript and the native binaries, then `scripts/publish.ts` publishes every package under the right dist-tag. The branches of v1 keep their own copy of the workflow, which publishes a single package.
 
 ## Cutting a dev pre-release
 
@@ -37,19 +37,26 @@ This pushes the version-bump commit and its tag (`vX.Y.Z-dev.N`) together, which
 
 ## Cutting a v2 pre-release
 
-`v2` starts at `2.0.0-dev.0`, which is already set in `package.json`, so the first release only needs its tag:
+All packages of `packages/` share one version, set by a script. `2.0.0-dev.0` of `@glyria/bot` is already on npm, so the first release of the new packages is `2.0.0-dev.1`. From an up-to-date `v2` branch:
 
 ```bash
-git tag -a v2.0.0-dev.0 -m "2.0.0-dev.0"
+npx tsx scripts/version.ts prerelease   # 2.0.0-dev.0 -> 2.0.0-dev.1, in every package
+npm install                             # updates package-lock.json
+git commit -am "2.0.0-dev.1"
+git tag -a v2.0.0-dev.1 -m "2.0.0-dev.1"
 git push origin v2 --follow-tags
 ```
 
-After that, from an up-to-date `v2` branch:
+The very first release of a package must be published by hand, because npm only accepts a trusted publisher on a package that exists:
 
 ```bash
-npm version prerelease --preid=dev   # 2.0.0-dev.0 -> 2.0.0-dev.1
-git push origin v2 --follow-tags
+npm login
+npm run build && npm run build:native
+npx tsx scripts/publish.ts v2-dev --dry-run   # check the list, then run it again without --dry-run
+npm trust github @glyria/core --repo Kiki344r/glyria.js --file publish.yml --allow-publish   # once per package
 ```
+
+A trusted publisher expires when CI has not published with it within 2 days: set it up right before the next release.
 
 A stable `v2.0.0` tag is rejected until `v2` is merged into `main`.
 

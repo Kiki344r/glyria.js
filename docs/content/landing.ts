@@ -11,20 +11,29 @@ interface Landing {
   install: string
 }
 
-export const installCommand = "npm install @glyria/bot@v2-dev"
+export const installCommand = "npx @glyria/bot@v2-dev init my-bot"
 
-const sample = (words: { description: string; user: string; reason: string; done: string; typed: string }) => `import { GlyriaCommand } from "@glyria/bot"
+const sample = (words: {
+  description: string
+  user: string
+  reason: string
+  done: string
+  typed: string
+}) => `import { GlyriaCommand } from "@glyria/bot"
 
 export default new GlyriaCommand()
   .setName("ban")
   .setDescription("${words.description}")
+  .setGuildOnly()
+  .requirePermissions(["BanMembers"])
   .addUserOption((o) =>
-    o.setName("user").setDescription("${words.user}").setRequired(true))
+    o.setName("user").setDescription("${words.user}").setRequired())
   .addStringOption((o) =>
     o.setName("reason").setDescription("${words.reason}"))
   .execute(async (ctx) => {
     // ${words.typed}
     const { user, reason } = ctx.options
+    await ctx.guild.members.ban(user.id, reason)
     await ctx.success(\`${words.done}\`)
   })`
 
@@ -45,7 +54,10 @@ export const landing: Record<Language, Landing> = {
     }),
     features: [
       { title: "Typed options", text: "ctx.options takes its types from the command you defined." },
-      { title: "Nothing extra to run", text: "Your bot starts on its own, without a cache or a service to install." },
+      {
+        title: "Nothing extra to run",
+        text: "Your bot starts on its own, without a cache or a service to install.",
+      },
       { title: "Never stuck", text: "The raw Discord API and raw events are always within reach." },
       { title: "Readable by AI", text: "Every page also exists in Markdown, listed in llms.txt." },
     ],
@@ -65,10 +77,22 @@ export const landing: Record<Language, Landing> = {
       typed: "user: User, reason: string | undefined",
     }),
     features: [
-      { title: "Options typées", text: "ctx.options tire ses types de la commande que vous avez définie." },
-      { title: "Rien de plus à lancer", text: "Le bot démarre seul, sans cache ni service à installer." },
-      { title: "Jamais bloqué", text: "L'API Discord et les événements bruts restent toujours accessibles." },
-      { title: "Lisible par les IA", text: "Chaque page existe aussi en Markdown, listée dans llms.txt." },
+      {
+        title: "Options typées",
+        text: "ctx.options tire ses types de la commande que vous avez définie.",
+      },
+      {
+        title: "Rien de plus à lancer",
+        text: "Le bot démarre seul, sans cache ni service à installer.",
+      },
+      {
+        title: "Jamais bloqué",
+        text: "L'API Discord et les événements bruts restent toujours accessibles.",
+      },
+      {
+        title: "Lisible par les IA",
+        text: "Chaque page existe aussi en Markdown, listée dans llms.txt.",
+      },
     ],
     install: "Essayer la version de développement",
   },

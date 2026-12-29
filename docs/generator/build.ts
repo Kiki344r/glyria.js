@@ -1,8 +1,16 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { defaultLanguage, languages, referenceEntry, siteUrl, strings } from "../site.config.js"
+import {
+  defaultLanguage,
+  languages,
+  extraReferenceEntries,
+  referenceEntry,
+  siteUrl,
+  strings,
+} from "../site.config.js"
 import { loadContent } from "./content.js"
+import { checkExamples } from "./examples.js"
 import { renderLanding } from "./landing.js"
 import { renderPage } from "./layout.js"
 import { htmlPath, landingPath, markdownPath } from "./links.js"
@@ -14,9 +22,13 @@ const root = fileURLToPath(new URL("..", import.meta.url))
 const output = join(root, "dist")
 
 const repository = join(root, "..")
-const api = extractApi(join(repository, referenceEntry), repository)
+const entries = [referenceEntry, ...extraReferenceEntries].map((entry) => join(repository, entry))
+const api = extractApi(entries, repository)
+const examples = await checkExamples(join(root, "content"))
 const { sites, missing } = await loadContent(join(root, "content"), api)
-const files = new Map<string, string>(languages.map((language) => [landingPath(language), renderLanding(language)]))
+const files = new Map<string, string>(
+  languages.map((language) => [landingPath(language), renderLanding(language)]),
+)
 
 /** The default language keeps the standard root location, `/llms.txt`. */
 const prefix = (language: string) => (language === defaultLanguage ? "" : `${language}/`)
@@ -49,5 +61,7 @@ await Promise.all(
 )
 await cp(join(root, "theme"), join(output, "assets"), { recursive: true })
 
-console.log(`docs: ${api.length} symbols, ${files.size} files written to docs/dist`)
+console.log(
+  `docs: ${api.length} symbols, ${examples} examples checked, ${files.size} files written to docs/dist`,
+)
 if (missing.length) console.log(`docs: not translated yet\n  ${missing.join("\n  ")}`)

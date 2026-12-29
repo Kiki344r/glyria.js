@@ -1,4 +1,4 @@
-import { defaultLanguage, sections, strings } from "../../site.config.js"
+import { defaultLanguage, referenceGroups, sections, strings } from "../../site.config.js"
 import type { Language, Section } from "../../site.config.js"
 import type { Page } from "../content.js"
 import { symbolMarkdown } from "./markdown.js"
@@ -33,12 +33,17 @@ export const referencePages = (api: ApiSymbol[], site: Language): Page[] => {
       symbol,
     }
   })
-  const body = sections.flatMap((section) => {
-    const own = symbols.filter((page) => page.section === section)
-    if (!own.length) return []
-    own.sort((a, b) => a.title.localeCompare(b.title))
-    const rows = own.map((page) => `- [${page.title}](${page.id.replace("reference/", "")}.md): ${page.description}`)
-    return `## ${text.sections[section]}\n\n${rows.join("\n")}`
+  const body = referenceGroups.flatMap(({ title }, group) => {
+    const kinds = sections.flatMap((section) => {
+      const own = symbols.filter((page) => page.section === section && page.symbol!.group === group)
+      if (!own.length) return []
+      own.sort((a, b) => a.title.localeCompare(b.title))
+      const rows = own.map(
+        (page) => `- [${page.title}](${page.id.replace("reference/", "")}.md): ${page.description}`,
+      )
+      return `### ${text.sections[section]}\n\n${rows.join("\n")}`
+    })
+    return kinds.length ? [`## ${title[site]}`, ...kinds] : []
   })
   const index: Page = {
     id: "reference/index",

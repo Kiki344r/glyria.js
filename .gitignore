@@ -6,6 +6,9 @@ node_modules/
 
 # Build output
 dist/
+packages/native-*/bin/
+# Copied from the root when publishing
+packages/bot/README.md
 
 # Generated files
 .glyria/
@@ -23,3 +26,4 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
+*.tsbuildinfo

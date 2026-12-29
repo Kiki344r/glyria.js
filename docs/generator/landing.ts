@@ -11,7 +11,9 @@ export const renderLanding = (language: Language) => {
   const llms = language === defaultLanguage ? "llms.txt" : `${language}/llms.txt`
 
   const alternates = languages
-    .map((lang) => `<link rel="alternate" hreflang="${lang}" href="${siteUrl}/${landingPath(lang)}">`)
+    .map(
+      (lang) => `<link rel="alternate" hreflang="${lang}" href="${siteUrl}/${landingPath(lang)}">`,
+    )
     .join("\n")
   const languageLinks = languages
     .map((lang) => {
@@ -20,7 +22,10 @@ export const renderLanding = (language: Language) => {
     })
     .join("")
   const features = text.features
-    .map((feature) => `<div><h2>${escapeHtml(feature.title)}</h2><p>${escapeHtml(feature.text)}</p></div>`)
+    .map(
+      (feature) =>
+        `<div><h2>${escapeHtml(feature.title)}</h2><p>${escapeHtml(feature.text)}</p></div>`,
+    )
     .join("\n")
 
   return `<!doctype html>

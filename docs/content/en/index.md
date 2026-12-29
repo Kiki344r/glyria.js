@@ -1,27 +1,33 @@
 ---
-title: Glyria.js
-description: A TypeScript framework for Discord bots that stays simple as your bot grows.
+title: Documentation
+description: Guides and reference of Glyria.js, the TypeScript framework for Discord bots.
+order: 0
 ---
 
-```ts
-import { GlyriaCommand } from "@glyria/bot"
-
-export default new GlyriaCommand()
-  .setName("ping")
-  .setDescription("Check that the bot is alive")
-  .execute(async (ctx) => {
-    await ctx.success("Pong!")
-  })
-```
+Glyria.js is a TypeScript framework for Discord bots. You install one package, `@glyria/bot`.
 
 ## Start here
 
-- [Installation](guide/installation.md): create a project and start it
-- [Commands](guide/commands.md): options, replies and deployment
-- [Cache](modules/cache.md): add a cache when you need one
+- [Installation and first bot](guide/installation.md)
+- [Commands](guide/commands.md)
+- [Replying](guide/replying.md)
+- [Components](guide/components.md)
+- [Events and intents](guide/events.md)
+- [API reference](reference/index.md)
 
-## Look something up
+## How a project looks
 
-- `GlyriaClient` connects your bot to Discord
-- `GlyriaCommand` defines a slash command
-- [glyria deploy](cli/deploy.md) registers your commands
+A bot has no entry file. Glyria loads these files:
+
+| Path | Content |
+|---|---|
+| `glyria.config.ts` | Intents, presence, cache, store, theme |
+| `src/commands/` | One command per file, as default export |
+| `src/events/` | One event listener per file, as default export |
+| `src/components/` | One button, select menu or modal handler per file, as default export |
+
+Folders can contain subfolders.
+
+## For AI assistants
+
+Every page also exists in Markdown: add `.md` to its address. `llms.txt` lists the pages, and `llms-full.txt` contains all of them.
