@@ -114,16 +114,22 @@ A select menu takes a whole action row.
 
 ## Modals
 
-`setFields` gives the type of each field of the form. The keys are the `customId` of the fields.
+- `setFields` lists what the user sees. `ctx.fields` has one value for each `customId`, with its type.
+- `execute` runs when the form is sent.
 
 ```ts
 // src/components/feedback.ts
-import { GlyriaComponent } from "@glyria/bot"
+import { fileUpload, GlyriaComponent, label, textInput } from "@glyria/bot"
 
 export default new GlyriaComponent()
   .setId("feedback/:topic")
   .setType("modal")
-  .setFields({ message: "textInput", email: "textInput?", screenshots: "fileUpload" })
+  .setTitle("Feedback")
+  .setFields([
+    label({ label: "Message" }, textInput({ customId: "message", style: "paragraph" })),
+    label({ label: "Email" }, textInput({ customId: "email", required: false })),
+    label({ label: "Screenshots" }, fileUpload({ customId: "screenshots", maxValues: 3 })),
+  ])
   .execute(async (ctx) => {
     const { message, email, screenshots } = ctx.fields
     console.log(ctx.params.topic, message, email, screenshots.map((file) => file.url))
@@ -131,27 +137,59 @@ export default new GlyriaComponent()
   })
 ```
 
+### Open it from a button
+
+Give the `customId()` of the modal to a button or a menu item. A click opens the form, with nothing else to write.
+
+```ts
+// src/commands/help.ts
+import { actionRow, button, GlyriaCommand } from "@glyria/bot"
+import feedback from "../components/feedback.js"
+
+export default new GlyriaCommand()
+  .setName("help")
+  .setDescription("Get help")
+  .execute(async (ctx) => {
+    await ctx.reply({
+      content: "Something to say?",
+      components: [
+        actionRow(button({ customId: feedback.customId({ topic: "bot" }), label: "Send feedback" })),
+      ],
+    })
+  })
+```
+
+The permissions of the modal are checked before it opens. Its cooldown starts when the form is sent. A button component with the same ID runs instead of opening the form.
+
+### Open it from a command
+
 ```ts
 // src/commands/feedback.ts
-import { fileUpload, GlyriaCommand, label, modal, textInput } from "@glyria/bot"
+import { GlyriaCommand } from "@glyria/bot"
 import feedback from "../components/feedback.js"
 
 export default new GlyriaCommand()
   .setName("feedback")
   .setDescription("Send your opinion")
   .execute(async (ctx) => {
-    await ctx.showModal(
-      modal(
-        { customId: feedback.customId({ topic: "bot" }), title: "Feedback" },
-        label({ label: "Message" }, textInput({ customId: "message", style: "paragraph" })),
-        label({ label: "Email" }, textInput({ customId: "email", required: false })),
-        label({ label: "Screenshots" }, fileUpload({ customId: "screenshots", maxValues: 3 })),
-      ),
-    )
+    await ctx.showModal(feedback.modal({ topic: "bot" }))
   })
 ```
 
-A field type is `textInput`, `stringSelect`, `userSelect`, `roleSelect`, `mentionableSelect`, `channelSelect`, `fileUpload`, `radioGroup`, `checkboxGroup`, `checkbox` or `colorPicker`. Add `?` to a text input, a radio group or a color picker with `required: false`.
+For a form that depends on data, such as one already filled in, give `ctx.showModal()` a form made with `modal()`.
+
+### Values of the fields
+
+| Field | Value in `ctx.fields` |
+|---|---|
+| `textInput`, `radioGroup` | `string` |
+| `colorPicker` | `number` |
+| `checkbox` | `boolean` |
+| `stringSelect`, `checkboxGroup` | `string[]` |
+| `userSelect`, `roleSelect`, `mentionableSelect`, `channelSelect` | List of users, roles or channels |
+| `fileUpload` | List of files |
+
+With `required: false`, a text input, a radio group or a color picker can also be `undefined`. The others give an empty list.
 
 A modal has 1 to 5 labels and text displays. It must be the first answer, see [automatic defer](replying.md#automatic-defer).
 

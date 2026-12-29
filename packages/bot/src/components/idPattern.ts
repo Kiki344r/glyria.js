@@ -48,6 +48,11 @@ export class IdPattern {
     return this.shape === this.id
   }
 
+  /** A custom ID that matches, to check what uses one. */
+  get example(): string {
+    return this.segments.map((segment) => (segment.startsWith(":") ? "x" : segment)).join("/")
+  }
+
   /** @throws When a value is missing, or when the result is too long */
   create(params: Readonly<Record<string, string>>): string {
     const customId = this.segments

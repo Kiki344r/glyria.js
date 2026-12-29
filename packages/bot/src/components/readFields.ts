@@ -1,8 +1,36 @@
-import type { APIModalSubmission, ModalSubmitComponent } from "discord-api-types/v10"
+import type {
+  APIModalInteractionResponseCallbackData,
+  APIModalSubmission,
+  ModalSubmitComponent,
+} from "discord-api-types/v10"
 import { ComponentType } from "discord-api-types/v10"
 import type { ResolvedObjects } from "../context/resolvedObjects.js"
-import type { ModalFields, ModalFieldValues } from "./componentTypes.js"
+import type { ModalFields, ModalFieldType, ModalFieldValues } from "./componentTypes.js"
 import { fieldTypes } from "./componentTypes.js"
+
+const typeNames = new Map(
+  Object.entries(fieldTypes).map(([name, type]) => [type, name as keyof ModalFieldValues]),
+)
+
+/** Types that give no value when they are left empty. The others give a list. */
+const canBeEmpty = new Set<string>(["textInput", "radioGroup", "colorPicker"])
+
+/** Fields of a modal, by `customId`. */
+export const definitionsOf = ({
+  components,
+}: APIModalInteractionResponseCallbackData): ModalFields => {
+  const definitions: Record<string, ModalFieldType> = {}
+  for (const component of components) {
+    if (component.type !== ComponentType.Label) continue
+    const field = component.component
+    const type = typeNames.get(field.type)
+    // A type that this version does not know is left out.
+    if (!type) continue
+    const optional = canBeEmpty.has(type) && "required" in field && field.required === false
+    definitions[field.custom_id] = (optional ? `${type}?` : type) as ModalFieldType
+  }
+  return definitions
+}
 
 /** Fields of a submission, inside their labels. */
 const listFields = (submission: APIModalSubmission): ModalSubmitComponent[] =>
@@ -35,7 +63,7 @@ const toValue = (field: ModalSubmitComponent, resolved: ResolvedObjects): unknow
 /**
  * Reads the fields of a submitted modal.
  * @param name - Component, for errors
- * @param definitions - Fields given to `setFields()`
+ * @param definitions - Fields expected, from `setFields()`
  * @throws When the modal does not match its definition
  */
 export const readFields = (
@@ -53,14 +81,17 @@ export const readFields = (
         )
       }
       const field = submitted.get(customId)
-      if (!field) return refuse("is missing. Add it to modal(), or remove it from setFields().")
+      if (!field)
+        return refuse(
+          "is missing. Show the modal with modal() of the component, or give it the same fields.",
+        )
       const type = definition.replace("?", "") as keyof ModalFieldValues
       if (field.type !== fieldTypes[type]) return refuse(`is not a ${type}.`)
       const value = toValue(field, resolved)
       if (value === undefined && !definition.endsWith("?")) {
         // A required text can still be made of spaces, which Discord removes.
         if (type === "textInput") return [customId, ""]
-        return refuse(`is empty. Declare it as "${type}?" when it is not required.`)
+        return refuse("is empty. Add `required: false` to it in setFields().")
       }
       return [customId, value]
     }),

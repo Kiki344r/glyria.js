@@ -8,7 +8,22 @@ import {
 } from "@glyria/testing"
 import { describe, expect, expectTypeOf, it, vi } from "vitest"
 import type { GlyriaHandler } from "../../src/index.js"
-import { GlyriaCommand, GlyriaComponent, actionRow, button } from "../../src/index.js"
+import {
+  GlyriaCommand,
+  GlyriaComponent,
+  actionRow,
+  button,
+  channelSelect,
+  checkbox,
+  checkboxGroup,
+  colorPicker,
+  fileUpload,
+  label,
+  radioGroup,
+  roleSelect,
+  textDisplay,
+  textInput,
+} from "../../src/index.js"
 import { startBot, styledText } from "../harness.js"
 
 const click = (customId: string, data: object = {}) =>
@@ -102,18 +117,29 @@ describe("select menus", () => {
 })
 
 describe("modals", () => {
+  const options = ["a", "b"].map((value) => ({ value, label: value }))
   const form = () =>
-    new GlyriaComponent().setId("form").setType("modal").setFields({
-      text: "textInput",
-      note: "textInput?",
-      plan: "radioGroup?",
-      color: "colorPicker",
-      tags: "checkboxGroup",
-      ok: "checkbox",
-      files: "fileUpload",
-      roles: "roleSelect",
-      channels: "channelSelect",
-    })
+    new GlyriaComponent()
+      .setId("form")
+      .setType("modal")
+      .setFields([
+        textDisplay("Hello"),
+        label({ label: "Text" }, textInput({ customId: "text" })),
+        label({ label: "Note" }, textInput({ customId: "note", required: false })),
+        label({ label: "Plan" }, radioGroup({ customId: "plan", options, required: false })),
+        label({ label: "Color" }, colorPicker({ customId: "color" })),
+      ])
+  const lists = () =>
+    new GlyriaComponent()
+      .setId("lists")
+      .setType("modal")
+      .setFields([
+        label({ label: "Tags" }, checkboxGroup({ customId: "tags", options })),
+        label({ label: "Ok" }, checkbox({ customId: "ok" })),
+        label({ label: "Files" }, fileUpload({ customId: "files", required: true })),
+        label({ label: "Roles" }, roleSelect({ customId: "roles", required: false })),
+        label({ label: "Channels" }, channelSelect({ customId: "channels", required: false })),
+      ])
   const components = [
     { type: 4, custom_id: "text", value: "hello" },
     { type: 4, custom_id: "note", value: "" },
@@ -130,36 +156,46 @@ describe("modals", () => {
   }
 
   it("gives every field with its type", async () => {
-    let fields: object = {}
-    const component = form().execute(async (ctx) => {
+    const seen: object[] = []
+    const first = form().execute(async (ctx) => {
       expectTypeOf(ctx.fields).toEqualTypeOf<{
         readonly text: string
         readonly note: string | undefined
         readonly plan: string | undefined
         readonly color: number
+      }>()
+      // @ts-expect-error -- No field has this customId.
+      void ctx.fields.nope
+      seen.push(ctx.fields)
+      await ctx.success("Thanks")
+    })
+    const second = lists().execute(async (ctx) => {
+      expectTypeOf(ctx.fields).toEqualTypeOf<{
         readonly tags: string[]
         readonly ok: boolean
         readonly files: Attachment[]
         readonly roles: Role[]
         readonly channels: AnyChannel[]
       }>()
-      fields = ctx.fields
+      seen.push(ctx.fields)
       await ctx.success("Thanks")
     })
-    const { send, calls, errors } = await startBot([component])
-    await send(submit("form", components, resolved))
+    const { send, calls, errors } = await startBot([first, second])
+    await send(submit("form", components.slice(0, 4)))
+    await send(submit("lists", components.slice(4), resolved))
     expect(errors).toEqual([])
-    expect(fields).toMatchObject({
-      text: "hello",
-      note: undefined,
-      plan: undefined,
-      color: 255,
-      tags: ["a"],
-      ok: false,
-      files: [{ id: "3" }],
-      roles: [],
-    })
-    expect(calls.map(({ name }) => name)).toEqual(["reply"])
+    expect(seen).toMatchObject([
+      { text: "hello", note: undefined, plan: undefined, color: 255 },
+      { tags: ["a"], ok: false, files: [{ id: "3" }], roles: [], channels: [] },
+    ])
+    expect(calls.map(({ name }) => name)).toEqual(["reply", "reply"])
+  })
+
+  it("refuses unknown options in a field", () => {
+    // @ts-expect-error -- Written `required`.
+    void textInput({ customId: "a", requird: false })
+    // @ts-expect-error -- Not a field.
+    void label({ label: "A" }, button({ customId: "a", label: "A" }))
   })
 
   it("says which field does not match its definition", async () => {
@@ -171,12 +207,101 @@ describe("modals", () => {
   })
 
   it("refuses wrong definitions", async () => {
-    expect(() => new GlyriaComponent().setFields({ a: "text" as never })).toThrow("textInput")
     const wrong = new GlyriaComponent()
       .setId("a")
-      .setFields({ a: "checkbox" })
+      .setFields([label({ label: "A" }, checkbox({ customId: "a" }))])
       .execute(() => {})
     await expect(startBot([wrong])).rejects.toThrow('.setType("modal")')
+  })
+})
+
+describe("opening a modal", () => {
+  const feedback = () =>
+    new GlyriaComponent()
+      .setId("feedback/:topic")
+      .setType("modal")
+      .setTitle("Feedback")
+      .setFields([label({ label: "Message" }, textInput({ customId: "message" }))])
+  const shown = {
+    custom_id: "feedback/bot",
+    title: "Feedback",
+    components: [{ label: "Message", component: { custom_id: "message" } }],
+  }
+  const message = [{ type: 4, custom_id: "message", value: "hi" }]
+
+  it.each([
+    ["button", 2],
+    ["menuItem", 26],
+  ])("opens the form from a %s that has its custom ID, then reads it", async (_, type) => {
+    const seen: unknown[] = []
+    const form = feedback().execute((ctx) => {
+      expectTypeOf(ctx.fields).toEqualTypeOf<{ readonly message: string }>()
+      seen.push(ctx.params.topic, ctx.fields.message)
+    })
+    const { send, calls, errors } = await startBot([form])
+    const customId = form.customId({ topic: "bot" })
+    await send(click(customId, { component_type: type }))
+    expect(calls).toMatchObject([{ name: "showModal", data: shown }])
+    expect(seen).toEqual([])
+    await send(submit(customId, message))
+    expect(errors).toEqual([])
+    expect(seen).toEqual(["bot", "hi"])
+  })
+
+  it("opens the same form from a command", async () => {
+    const form = feedback().execute(() => {})
+    const command = new GlyriaCommand()
+      .setName("feedback")
+      .setDescription("Send your opinion")
+      .execute((ctx) => ctx.showModal(form.modal({ topic: "bot" })))
+    const { send, calls } = await startBot([form, command])
+    await send(fakeCommandInteraction("feedback"))
+    expect(calls).toMatchObject([{ name: "showModal", data: shown }])
+    expect(() => new GlyriaComponent().setId("a").modal()).toThrow("Add .setTitle()")
+  })
+
+  it("starts the cooldown when the form is sent, not when it opens", async () => {
+    const execute = vi.fn()
+    const { send, calls } = await startBot([feedback().setCooldown("1m").execute(execute)])
+    await send(click("feedback/bot"))
+    await send(submit("feedback/bot", message))
+    expect(execute).toHaveBeenCalledTimes(1)
+    await send(submit("feedback/bot", message))
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(calls[0]?.name).toBe("showModal")
+  })
+
+  it("does not open for a user who cannot send it", async () => {
+    const form = feedback().requirePermissions(["BanMembers"])
+    const { send, calls } = await startBot([form.execute(() => {})])
+    await send(click("feedback/bot"))
+    expect(calls.map(({ name }) => name)).toEqual(["reply"])
+  })
+
+  it("leaves the click to a button component with the same ID", async () => {
+    const execute = vi.fn()
+    const own = new GlyriaComponent().setId("feedback/:topic").setType("button").execute(execute)
+    const { send, calls } = await startBot([feedback().execute(() => {}), own])
+    await send(click("feedback/bot"))
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(calls.map(({ name }) => name)).not.toContain("showModal")
+  })
+
+  it("says what to add when the modal has no form", async () => {
+    const form = new GlyriaComponent()
+      .setId("form")
+      .setType("modal")
+      .execute(() => {})
+    const { send, errors } = await startBot([form])
+    await send(click("form"))
+    expect(String(errors[0])).toContain("add .setTitle() and .setFields()")
+  })
+
+  it("checks the form at startup", async () => {
+    const wrong = feedback().setTitle("x".repeat(46))
+    await expect(startBot([wrong.execute(() => {})])).rejects.toThrow("title")
+    const untyped = new GlyriaComponent().setId("a").setTitle("A")
+    await expect(startBot([untyped.execute(() => {})])).rejects.toThrow('.setType("modal")')
   })
 })
 

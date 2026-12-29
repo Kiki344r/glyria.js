@@ -1,12 +1,11 @@
-import { once } from "node:events"
 import { existsSync } from "node:fs"
 import { join } from "node:path"
-import { createInterface } from "node:readline/promises"
 import { type Rest, RestError } from "@glyria/core"
 import { SocketRest } from "@glyria/rest"
 import { GlyriaProcess } from "@glyria/socket"
 import { loadCommands } from "../../loader/loadProject.js"
 import type { AnyCommand } from "../../runtime/handler.js"
+import { ask, canAsk } from "../ask.js"
 import { CliError } from "../cliError.js"
 import { findToken, loadEnvironment } from "../environment.js"
 import { bold, dim, output } from "../output.js"
@@ -54,19 +53,8 @@ export const deploy = async (options: DeployOptions): Promise<void> => {
 }
 
 /** A script cannot answer: running the command is enough of an agreement there. */
-const confirm = async (question: string): Promise<boolean> => {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) return true
-  const terminal = createInterface({ input: process.stdin, output: process.stdout })
-  try {
-    // Ctrl+C makes the question fail. Ctrl+D closes the terminal, and the question never ends.
-    const closed = once(terminal, "close").then(() => "no")
-    const answered = terminal.question(`${question} (y/N) `).catch(() => "no")
-    const answer = await Promise.race([answered, closed])
-    return /^y(es)?$/i.test(answer.trim())
-  } finally {
-    terminal.close()
-  }
-}
+const confirm = async (question: string): Promise<boolean> =>
+  canAsk() ? ((await ask(question)) ?? false) : true
 
 /** Compares the commands with the ones Discord has, then replaces them if something changed. */
 export const deployCommands = async (

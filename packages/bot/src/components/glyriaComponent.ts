@@ -1,7 +1,10 @@
-import type { GlyriaClient } from "@glyria/core"
+import type { Encodable, GlyriaClient } from "@glyria/core"
 import type {
+  APILabelComponent,
   APIMessageComponentInteractionData,
+  APIModalInteractionResponseCallbackData,
   APIModalSubmission,
+  APITextDisplayComponent,
   APIMessageSelectMenuInteractionData,
 } from "discord-api-types/v10"
 import { ComponentType } from "discord-api-types/v10"
@@ -11,18 +14,20 @@ import type { ResolvedData } from "../context/resolvedObjects.js"
 import { ResolvedObjects } from "../context/resolvedObjects.js"
 import type { InteractionInput, Route, RouteHandler } from "../context/route.js"
 import type { ConfirmContext } from "../context/sessions/confirmContext.js"
+import { modal } from "../messages/modal/modal.js"
+import type { FieldsOfAll } from "../messages/modal/modalField.js"
+import type { MessageBuilder } from "../messages/shared/builder.js"
 import { ButtonContext, ModalContext, SelectContext } from "./componentContexts.js"
 import type {
   GlyriaComponentType,
   ModalFields,
-  ModalFieldType,
   ModalFieldValue,
   SelectValues,
 } from "./componentTypes.js"
-import { fieldTypes, messageComponentTypes } from "./componentTypes.js"
+import { messageComponentTypes } from "./componentTypes.js"
 import type { ComponentParams } from "./idPattern.js"
 import { IdPattern } from "./idPattern.js"
-import { readFields } from "./readFields.js"
+import { definitionsOf, readFields } from "./readFields.js"
 
 /** What a component receives, besides its context. */
 export type ComponentInput<
@@ -58,7 +63,12 @@ export type ComponentContextOf<
 export interface ComponentRoute extends Route {
   readonly type: GlyriaComponentType
   readonly pattern: IdPattern
+  /** Shows the form of a modal, when a button has its custom ID. */
+  readonly opener?: Route
 }
+
+/** What a modal shows: labels around its fields, and texts. */
+type ModalContent = Encodable<APILabelComponent | APITextDisplayComponent>
 
 /** Values chosen in a select menu. */
 const readValues = (
@@ -109,15 +119,19 @@ const readValues = (
  *   components: [actionRow(button({ customId: closeTicket.customId({ id: "42" }), label: "Close" }))],
  * })
  * @example
- * // A modal, with the types of its fields
- * import { GlyriaComponent } from "@glyria/bot"
+ * // A modal, opened by any button that has its custom ID
+ * import { fileUpload, GlyriaComponent, label, textInput } from "@glyria/bot"
  *
  * export default new GlyriaComponent()
  *   .setId("feedback")
  *   .setType("modal")
- *   .setFields({ message: "textInput", screenshots: "fileUpload", email: "textInput?" })
+ *   .setTitle("Feedback")
+ *   .setFields([
+ *     label({ label: "Message" }, textInput({ customId: "message", style: "paragraph" })),
+ *     label({ label: "Screenshots" }, fileUpload({ customId: "screenshots" })),
+ *   ])
  *   .execute(async (ctx) => {
- *     const { message, screenshots, email } = ctx.fields
+ *     const { message, screenshots } = ctx.fields
  *     await ctx.success(`Thank you! ${screenshots.length} files received.`)
  *   })
  */
@@ -130,7 +144,8 @@ export class GlyriaComponent<
   readonly kind = "component"
   #type: GlyriaComponentType = "button"
   #pattern: IdPattern | undefined
-  #fields: ModalFields = {}
+  #title: string | undefined
+  #content: readonly ModalContent[] = []
   #handler: RouteHandler | undefined
   #confirmHandler: RouteHandler | undefined
 
@@ -181,24 +196,32 @@ export class GlyriaComponent<
   }
 
   /**
-   * Declares the fields of a modal, to read them in `ctx.fields`.
-   * @param fields - By `customId`, the function that makes the field. Add `?` to a text input, a
-   * radio group or a color picker that has `required: false`
-   * @example
-   * component.setFields({ title: "textInput", details: "textInput?", files: "fileUpload" })
+   * Sets the title of a modal.
+   * @param title - 45 characters at most
    */
-  setFields<const NewFields extends ModalFields>(
-    fields: NewFields,
-  ): GlyriaComponent<Type, Id, NewFields, InGuild> {
-    for (const [customId, type] of Object.entries<ModalFieldType>(fields)) {
-      const known = Object.keys(fieldTypes)
-      if (known.includes(type.replace(/\?$/, ""))) continue
-      throw new TypeError(
-        `The field "${customId}" cannot be a "${type}". Use one of: ${known.join(", ")}.`,
-      )
-    }
-    this.#fields = fields
-    return this as unknown as GlyriaComponent<Type, Id, NewFields, InGuild>
+  setTitle(title: string): this {
+    this.#title = title
+    return this
+  }
+
+  /**
+   * Sets the fields of a modal. `ctx.fields` has their values, by `customId`.
+   *
+   * With `setTitle()`, a `button()` or a `menuItem()` that has the `customId()` of this component
+   * opens the modal by itself. From a command, use `ctx.showModal(component.modal())`.
+   * @param fields - From 1 to 5 labels, each around a field, and text displays
+   * @example
+   * component.setFields([
+   *   label({ label: "Name" }, textInput({ customId: "name" })),
+   *   label({ label: "Email" }, textInput({ customId: "email", required: false })),
+   * ])
+   * // ctx.fields: { name: string, email: string | undefined }
+   */
+  setFields<const Content extends readonly ModalContent[]>(
+    fields: Content,
+  ): GlyriaComponent<Type, Id, FieldsOfAll<Content[number]>, InGuild> {
+    this.#content = fields
+    return this as unknown as GlyriaComponent<Type, Id, FieldsOfAll<Content[number]>, InGuild>
   }
 
   /** Refuses direct messages, so that `ctx.guild` and `ctx.member` always exist. */
@@ -243,22 +266,48 @@ export class GlyriaComponent<
     return this.#requirePattern().create(params[0] ?? {})
   }
 
+  /**
+   * Creates the modal, to open it from a command.
+   * @param params - Value of each parameter of the ID
+   * @throws When the title or the fields are missing, or a value of the ID
+   * @example
+   * await ctx.showModal(feedback.modal())
+   */
+  modal(
+    ...params: keyof ComponentParams<Id> extends never ? [] : [params: ComponentParams<Id>]
+  ): MessageBuilder<APIModalInteractionResponseCallbackData> {
+    return this.#createModal(this.#requirePattern().create(params[0] ?? {}))
+  }
+
+  #createModal(customId: string): MessageBuilder<APIModalInteractionResponseCallbackData> {
+    if (this.#title === undefined || this.#content.length === 0) {
+      const missing =
+        this.#title === undefined ? "title. Add .setTitle()" : "fields. Add .setFields()"
+      throw new TypeError(`The ${this.name} cannot be shown: it has no ${missing} to it.`)
+    }
+    return modal({ customId, title: this.#title }, ...this.#content)
+  }
+
   /** @internal */
   toRoute(): ComponentRoute {
     const pattern = this.#requirePattern()
     const type = this.#type
     const { name } = this
-    if (type !== "modal" && Object.keys(this.#fields).length > 0) {
+    const fields = this.#readDefinitions(pattern)
+    if (type !== "modal" && (this.#title !== undefined || this.#content.length > 0)) {
+      const method = this.#title === undefined ? "setFields" : "setTitle"
       throw new TypeError(
-        `The ${name} has setFields(), which is for modals. Add .setType("modal").`,
+        `The ${name} has ${method}(), which is for modals. Add .setType("modal").`,
       )
     }
     return {
       name,
       type,
       pattern,
+      ...(this.#title !== undefined &&
+        this.#content.length > 0 && { opener: this.#toOpener(name) }),
       scopes: [{ name, guards: this.guards }],
-      read: (client, interaction) => this.#read(name, pattern, client, interaction),
+      read: (client, interaction) => this.#read(name, pattern, fields, client, interaction),
       createContext: (init, input) => {
         if (type === "modal") return new ModalContext(init, input)
         if (type === "button" || type === "menuItem") return new ButtonContext(init, input)
@@ -269,9 +318,36 @@ export class GlyriaComponent<
     }
   }
 
+  /** Checks the modal at startup, long before someone opens it. */
+  #readDefinitions(pattern: IdPattern): ModalFields {
+    if (this.#content.length === 0) return {}
+    // Without a title, the modal is opened with `ctx.showModal(modal(...))`.
+    const options = { customId: pattern.example, title: this.#title ?? "Modal" }
+    return definitionsOf(modal(options, ...this.#content).toJSON())
+  }
+
+  #toOpener(name: string): Route {
+    // The cooldown starts when the form is sent: opening it must not make the user wait.
+    const guards = { ...this.guards }
+    delete guards.cooldown
+    return {
+      name: `button that opens the ${name}`,
+      scopes: [{ name, guards }],
+      read: (_client, { data }) => {
+        const { custom_id: customId } = data as APIMessageComponentInteractionData
+        return { params: { customId } }
+      },
+      createContext: (init, input) => new ButtonContext(init, input),
+      execute: (ctx: ButtonContext<{ customId: string }>) =>
+        ctx.showModal(this.#createModal(ctx.params.customId)),
+      onConfirm: undefined,
+    }
+  }
+
   #read(
     name: string,
     pattern: IdPattern,
+    fields: ModalFields,
     client: GlyriaClient,
     interaction: InteractionInput,
   ): object {
@@ -280,8 +356,7 @@ export class GlyriaComponent<
     }
     const params = pattern.parse(data.custom_id)
     const resolved = new ResolvedObjects(client, interaction.guild_id, data.resolved)
-    if ("components" in data)
-      return { params, fields: readFields(name, data, this.#fields, resolved) }
+    if ("components" in data) return { params, fields: readFields(name, data, fields, resolved) }
     return "values" in data ? { params, values: readValues(data, resolved) } : { params }
   }
 

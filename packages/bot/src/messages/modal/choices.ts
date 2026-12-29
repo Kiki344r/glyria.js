@@ -21,6 +21,7 @@ import {
 } from "../shared/checks.js"
 import { toColor } from "../shared/color.js"
 import type { ColorInput } from "../shared/color.js"
+import type { ModalFieldBuilder } from "./modalField.js"
 
 /** A choice of a `radioGroup()` or a `checkboxGroup()`. */
 export interface GroupChoice {
@@ -35,19 +36,19 @@ export interface GroupChoice {
 }
 
 /** Options of {@link radioGroup}. */
-export interface RadioGroupOptions {
+export interface RadioGroupOptions<Id extends string = string, Required extends boolean = boolean> {
   /** 1 to 100 characters, unique in the modal. */
-  customId: string
+  customId: Id
   /** From 2 to 10 choices. */
   options: readonly GroupChoice[]
   /** Defaults to `true`. */
-  required?: boolean
+  required?: Required
 }
 
 /** Options of {@link checkboxGroup}. */
-export interface CheckboxGroupOptions {
+export interface CheckboxGroupOptions<Id extends string = string> {
   /** 1 to 100 characters, unique in the modal. */
-  customId: string
+  customId: Id
   /** From 1 to 10 choices. */
   options: readonly GroupChoice[]
   /** Fewest choices, from 0 to 10. Defaults to 1. */
@@ -59,19 +60,22 @@ export interface CheckboxGroupOptions {
 }
 
 /** Options of {@link checkbox}. */
-export interface CheckboxOptions {
+export interface CheckboxOptions<Id extends string = string> {
   /** 1 to 100 characters, unique in the modal. */
-  customId: string
+  customId: Id
   /** Checked when the modal opens. */
   default?: boolean
 }
 
 /** Options of {@link colorPicker}. */
-export interface ColorPickerOptions {
+export interface ColorPickerOptions<
+  Id extends string = string,
+  Required extends boolean = boolean,
+> {
   /** 1 to 100 characters, unique in the modal. */
-  customId: string
+  customId: Id
   /** Defaults to `true`. */
-  required?: boolean
+  required?: Required
   /** Color selected when the modal opens. */
   default?: ColorInput
 }
@@ -112,7 +116,12 @@ const toChoices = (element: string, choices: readonly GroupChoice[]): APIRadioGr
  *   }),
  * )
  */
-export const radioGroup = (options: RadioGroupOptions): MessageBuilder<APIRadioGroupComponent> =>
+export const radioGroup = <const Id extends string, const Required extends boolean = true>(
+  options: RadioGroupOptions<Id, Required>,
+): MessageBuilder<APIRadioGroupComponent> &
+  ModalFieldBuilder<{
+    readonly [Name in Id]: Required extends true ? "radioGroup" : "radioGroup?"
+  }> =>
   builder(() => {
     const element = named("Radio group", options.customId)
     checkCustomId(element, options.customId)
@@ -129,9 +138,10 @@ export const radioGroup = (options: RadioGroupOptions): MessageBuilder<APIRadioG
   })
 
 /** Several choices among 1 to 10, placed in a `label()`. */
-export const checkboxGroup = (
-  options: CheckboxGroupOptions,
-): MessageBuilder<APICheckboxGroupComponent> =>
+export const checkboxGroup = <const Id extends string>(
+  options: CheckboxGroupOptions<Id>,
+): MessageBuilder<APICheckboxGroupComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "checkboxGroup" }> =>
   builder(() => {
     const element = named("Checkbox group", options.customId)
     const { length } = options.options
@@ -157,7 +167,10 @@ export const checkboxGroup = (
   })
 
 /** A yes or no question, placed in a `label()`. To require it, use a `checkboxGroup()`. */
-export const checkbox = (options: CheckboxOptions): MessageBuilder<APICheckboxComponent> =>
+export const checkbox = <const Id extends string>(
+  options: CheckboxOptions<Id>,
+): MessageBuilder<APICheckboxComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "checkbox" }> =>
   builder(() => {
     checkCustomId(named("Checkbox", options.customId), options.customId)
     return compact<APICheckboxComponent>({
@@ -168,7 +181,12 @@ export const checkbox = (options: CheckboxOptions): MessageBuilder<APICheckboxCo
   })
 
 /** Lets a user pick a color, received as a number. Placed in a `label()`. */
-export const colorPicker = (options: ColorPickerOptions): MessageBuilder<APIColorPickerComponent> =>
+export const colorPicker = <const Id extends string, const Required extends boolean = true>(
+  options: ColorPickerOptions<Id, Required>,
+): MessageBuilder<APIColorPickerComponent> &
+  ModalFieldBuilder<{
+    readonly [Name in Id]: Required extends true ? "colorPicker" : "colorPicker?"
+  }> =>
   builder(() => {
     const element = named("Color picker", options.customId)
     checkCustomId(element, options.customId)

@@ -175,6 +175,7 @@ Ces règles s'appliquent même en mono-shard, là où elles paraissent superflue
 - **Une interaction passe devant les autres événements**, à cause du délai de 3 secondes. C'est la seule exception à l'ordre par shard.
 - **`ctx.confirm()` n'attend pas le clic.** La réponse arrive dans `.onConfirm()` de la même commande, avec les mêmes options. C'est ce qui lui permet de fonctionner après un redémarrage du bot.
 - **Réponse différée automatique.** Si un handler n'a rien répondu après 2 secondes, Glyria prévient Discord à sa place. `ctx.showModal()` doit donc être appelé avant.
+- **Un bouton ouvre un formulaire tout seul** quand il porte le `customId()` d'un composant `modal` qui a `.setTitle()` et `.setFields([...])`. Le type de `ctx.fields` est déduit de cette liste. Pas de composant intermédiaire à écrire.
 - **Pas de globals.** Tout s'importe depuis `@glyria/bot`. Des exports bien typés suffisent aux éditeurs pour proposer l'import.
 
 ## Ce qui démarque Glyria.js

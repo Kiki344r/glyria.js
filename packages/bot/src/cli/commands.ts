@@ -31,10 +31,17 @@ export const commands: readonly CliCommand[] = [
     name: "init",
     summary: "Create a bot project",
     details:
-      "Creates the project in the folder <name>, or in the current folder without a name.\nNever overwrites a file.",
+      "Creates the project in the folder <name>, or in the current folder without a name.\nNever overwrites a file.\nAsks whether to set up Prettier and ESLint, unless one of their flags is used.",
     argument: "name",
-    flags: {},
-    run: async ({ positionals }) => (await import("./init/init.js")).init(positionals[0]),
+    flags: {
+      prettier: { type: "boolean", description: "Set up Prettier, to format the code" },
+      eslint: { type: "boolean", description: "Set up ESLint, to find mistakes" },
+    },
+    run: async ({ positionals, flags }) =>
+      (await import("./init/init.js")).init(positionals[0], {
+        prettier: flags["prettier"] === true,
+        eslint: flags["eslint"] === true,
+      }),
   },
   {
     name: "dev",

@@ -1,9 +1,9 @@
 import { checkCustomId, checkMaxLength, checkValueRange } from "../shared/checks.js"
 
 /** Options of every select menu. */
-export interface SelectOptions {
+export interface SelectOptions<Id extends string = string> {
   /** Identifies the choice, 1 to 100 characters, unique in the message or modal. */
-  customId: string
+  customId: Id
   /** Shown while nothing is selected, 150 characters at most. */
   placeholder?: string
   /** Fewest choices, from 0 to 25. Defaults to 1. */

@@ -113,16 +113,22 @@ Un menu de sélection occupe une rangée entière.
 
 ## Formulaires (modals)
 
-`setFields` donne le type de chaque champ du formulaire. Les clés sont les `customId` des champs.
+- `setFields` liste ce que voit l'utilisateur. `ctx.fields` contient une valeur par `customId`, avec son type.
+- `execute` s'exécute à l'envoi du formulaire.
 
 ```ts
 // src/components/feedback.ts
-import { GlyriaComponent } from "@glyria/bot"
+import { fileUpload, GlyriaComponent, label, textInput } from "@glyria/bot"
 
 export default new GlyriaComponent()
   .setId("feedback/:topic")
   .setType("modal")
-  .setFields({ message: "textInput", email: "textInput?", screenshots: "fileUpload" })
+  .setTitle("Feedback")
+  .setFields([
+    label({ label: "Message" }, textInput({ customId: "message", style: "paragraph" })),
+    label({ label: "Email" }, textInput({ customId: "email", required: false })),
+    label({ label: "Screenshots" }, fileUpload({ customId: "screenshots", maxValues: 3 })),
+  ])
   .execute(async (ctx) => {
     const { message, email, screenshots } = ctx.fields
     console.log(ctx.params.topic, message, email, screenshots.map((file) => file.url))
@@ -130,27 +136,59 @@ export default new GlyriaComponent()
   })
 ```
 
+### L'ouvrir depuis un bouton
+
+Donnez le `customId()` du formulaire à un bouton ou à un élément de menu. Un clic ouvre le formulaire, sans rien écrire d'autre.
+
+```ts
+// src/commands/help.ts
+import { actionRow, button, GlyriaCommand } from "@glyria/bot"
+import feedback from "../components/feedback.js"
+
+export default new GlyriaCommand()
+  .setName("help")
+  .setDescription("Get help")
+  .execute(async (ctx) => {
+    await ctx.reply({
+      content: "Something to say?",
+      components: [
+        actionRow(button({ customId: feedback.customId({ topic: "bot" }), label: "Send feedback" })),
+      ],
+    })
+  })
+```
+
+Les permissions du formulaire sont vérifiées avant son ouverture. Son cooldown démarre à l'envoi. Un composant de type bouton avec le même ID s'exécute à la place de l'ouverture.
+
+### L'ouvrir depuis une commande
+
 ```ts
 // src/commands/feedback.ts
-import { fileUpload, GlyriaCommand, label, modal, textInput } from "@glyria/bot"
+import { GlyriaCommand } from "@glyria/bot"
 import feedback from "../components/feedback.js"
 
 export default new GlyriaCommand()
   .setName("feedback")
   .setDescription("Send your opinion")
   .execute(async (ctx) => {
-    await ctx.showModal(
-      modal(
-        { customId: feedback.customId({ topic: "bot" }), title: "Feedback" },
-        label({ label: "Message" }, textInput({ customId: "message", style: "paragraph" })),
-        label({ label: "Email" }, textInput({ customId: "email", required: false })),
-        label({ label: "Screenshots" }, fileUpload({ customId: "screenshots", maxValues: 3 })),
-      ),
-    )
+    await ctx.showModal(feedback.modal({ topic: "bot" }))
   })
 ```
 
-Le type d'un champ est `textInput`, `stringSelect`, `userSelect`, `roleSelect`, `mentionableSelect`, `channelSelect`, `fileUpload`, `radioGroup`, `checkboxGroup`, `checkbox` ou `colorPicker`. Ajoutez `?` à un champ texte, un groupe radio ou un sélecteur de couleur avec `required: false`.
+Pour un formulaire qui dépend de données, par exemple déjà rempli, donnez à `ctx.showModal()` un formulaire créé avec `modal()`.
+
+### Valeurs des champs
+
+| Champ | Valeur dans `ctx.fields` |
+|---|---|
+| `textInput`, `radioGroup` | `string` |
+| `colorPicker` | `number` |
+| `checkbox` | `boolean` |
+| `stringSelect`, `checkboxGroup` | `string[]` |
+| `userSelect`, `roleSelect`, `mentionableSelect`, `channelSelect` | Liste d'utilisateurs, de rôles ou de salons |
+| `fileUpload` | Liste de fichiers |
+
+Avec `required: false`, un champ texte, un groupe radio ou un sélecteur de couleur peut aussi être `undefined`. Les autres donnent une liste vide.
 
 Un formulaire contient 1 à 5 libellés et textes. Il doit être la première réponse, voir [l'attente automatique](replying.md#attente-automatique).
 

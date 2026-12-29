@@ -125,11 +125,17 @@ export class InteractionRouter {
     const { custom_id: customId } = interaction.data
     if (customId.startsWith(reservedPrefix)) return this.#session(interaction, shardId, customId)
     const type = typeOfComponent(interaction)
-    const route = type && this.#components.find(type, customId)
+    const route = type && (this.#components.find(type, customId) ?? this.#opener(type, customId))
     if (route) return this.#run(route, this.#init(interaction, shardId, route))
     if (this.#options.readsInteractions) return
     await this.#notify(interaction, shardId, userTexts.unknownComponent)
     throw new Error(this.#explainUnknown(interaction, customId))
+  }
+
+  /** A button without a component of its own opens the modal that has its custom ID. */
+  #opener(type: GlyriaComponentType, customId: string): Route | undefined {
+    if (type !== "button" && type !== "menuItem") return undefined
+    return this.#components.find("modal", customId)?.opener
   }
 
   #explainUnknown(
@@ -145,6 +151,10 @@ export class InteractionRouter {
       ...(Object.keys(messageComponentTypes) as GlyriaComponentType[]),
       "modal",
     ]
+    const modal = this.#components.find("modal", customId)
+    if (modal && (type === "button" || type === "menuItem")) {
+      return `${received} The modal "${modal.pattern.id}" has the same ID: add .setTitle() and .setFields() to it, and the ${type} opens it.`
+    }
     const others = types.flatMap((other) => this.#components.find(other, customId) ?? [])
     return others[0]
       ? `${received} The component "${others[0].pattern.id}" is a ${others[0].type}: use .setType("${type}") on it, or change the ID.`

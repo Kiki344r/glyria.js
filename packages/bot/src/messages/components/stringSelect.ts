@@ -14,6 +14,7 @@ import {
 import { toComponentEmoji } from "../shared/emoji.js"
 import { toSelectData } from "./selectCommon.js"
 import type { SelectOptions } from "./selectCommon.js"
+import type { ModalFieldBuilder } from "../modal/modalField.js"
 
 /** A choice of a `stringSelect()`. */
 export interface SelectChoice {
@@ -29,7 +30,7 @@ export interface SelectChoice {
 }
 
 /** Options of {@link stringSelect}. */
-export interface StringSelectOptions extends SelectOptions {
+export interface StringSelectOptions<Id extends string = string> extends SelectOptions<Id> {
   /** From 1 to 25 choices. */
   options: readonly SelectChoice[]
 }
@@ -64,9 +65,10 @@ const toChoice = (element: string, choice: SelectChoice): APISelectMenuOption =>
  *   }),
  * )
  */
-export const stringSelect = (
-  options: StringSelectOptions,
-): MessageBuilder<APIStringSelectComponent> =>
+export const stringSelect = <const Id extends string>(
+  options: StringSelectOptions<Id>,
+): MessageBuilder<APIStringSelectComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "stringSelect" }> =>
   builder(() => {
     const element = named("String select", options.customId)
     const data = toSelectData(element, options)

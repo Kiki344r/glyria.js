@@ -13,24 +13,26 @@ import type { MessageBuilder } from "../shared/builder.js"
 import { fail, named } from "../shared/checks.js"
 import { toSelectData } from "./selectCommon.js"
 import type { SelectOptions } from "./selectCommon.js"
+import type { ModalFieldBuilder } from "../modal/modalField.js"
 
 /** Options of {@link userSelect}. */
-export interface UserSelectOptions extends SelectOptions {
+export interface UserSelectOptions<Id extends string = string> extends SelectOptions<Id> {
   /** IDs of the users selected when the menu appears. */
   defaultUsers?: readonly Snowflake[]
 }
 
 /** Options of {@link roleSelect}. */
-export interface RoleSelectOptions extends SelectOptions {
+export interface RoleSelectOptions<Id extends string = string> extends SelectOptions<Id> {
   /** IDs of the roles selected when the menu appears. */
   defaultRoles?: readonly Snowflake[]
 }
 
 /** Users and roles together. */
-export interface MentionableSelectOptions extends UserSelectOptions, RoleSelectOptions {}
+export interface MentionableSelectOptions<Id extends string = string>
+  extends UserSelectOptions<Id>, RoleSelectOptions<Id> {}
 
 /** Options of {@link channelSelect}. */
-export interface ChannelSelectOptions extends SelectOptions {
+export interface ChannelSelectOptions<Id extends string = string> extends SelectOptions<Id> {
   /** Kinds of channels offered. All of them by default. */
   channelTypes?: readonly ChannelType[]
   /** IDs of the channels selected when the menu appears. */
@@ -66,7 +68,10 @@ const toEntitySelect = <Type extends SelectMenuDefaultValueType>(
  *
  * const row = actionRow(userSelect({ customId: "players", maxValues: 4 }))
  */
-export const userSelect = (options: UserSelectOptions): MessageBuilder<APIUserSelectComponent> =>
+export const userSelect = <const Id extends string>(
+  options: UserSelectOptions<Id>,
+): MessageBuilder<APIUserSelectComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "userSelect" }> =>
   builder(() => {
     const defaults = toDefaults(SelectMenuDefaultValueType.User, options.defaultUsers)
     return compact<APIUserSelectComponent>({
@@ -76,7 +81,10 @@ export const userSelect = (options: UserSelectOptions): MessageBuilder<APIUserSe
   })
 
 /** A menu of the roles of the server. */
-export const roleSelect = (options: RoleSelectOptions): MessageBuilder<APIRoleSelectComponent> =>
+export const roleSelect = <const Id extends string>(
+  options: RoleSelectOptions<Id>,
+): MessageBuilder<APIRoleSelectComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "roleSelect" }> =>
   builder(() => {
     const defaults = toDefaults(SelectMenuDefaultValueType.Role, options.defaultRoles)
     return compact<APIRoleSelectComponent>({
@@ -86,9 +94,10 @@ export const roleSelect = (options: RoleSelectOptions): MessageBuilder<APIRoleSe
   })
 
 /** A menu of the users and roles of the server. */
-export const mentionableSelect = (
-  options: MentionableSelectOptions,
-): MessageBuilder<APIMentionableSelectComponent> =>
+export const mentionableSelect = <const Id extends string>(
+  options: MentionableSelectOptions<Id>,
+): MessageBuilder<APIMentionableSelectComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "mentionableSelect" }> =>
   builder(() => {
     const defaults = [
       ...toDefaults(SelectMenuDefaultValueType.User, options.defaultUsers),
@@ -109,9 +118,10 @@ export const mentionableSelect = (
  *   channelSelect({ customId: "logs", channelTypes: [ChannelType.GuildText] }),
  * )
  */
-export const channelSelect = (
-  options: ChannelSelectOptions,
-): MessageBuilder<APIChannelSelectComponent> =>
+export const channelSelect = <const Id extends string>(
+  options: ChannelSelectOptions<Id>,
+): MessageBuilder<APIChannelSelectComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "channelSelect" }> =>
   builder(() => {
     const defaults = toDefaults(SelectMenuDefaultValueType.Channel, options.defaultChannels)
     return compact<APIChannelSelectComponent>({

@@ -1,8 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { check } from "prettier"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { init } from "../../../src/cli/init/init.js"
+import { template } from "../../../src/cli/init/template.js"
 import { captureOutput } from "../captureOutput.js"
 
 let root: string
@@ -65,6 +67,58 @@ describe("glyria init", () => {
     write("tsconfig.json", "{}")
     await expect(init(root)).rejects.toThrow("nothing was created:\ntsconfig.json")
     expect(existsSync(join(root, "package.json"))).toBe(false)
+  })
+
+  it("sets up the tools chosen with flags, without a question", async () => {
+    const question = vi.fn()
+    await init(root, { eslint: true }, question)
+    expect(question).not.toHaveBeenCalled()
+    expect(read("eslint.config.js")).toContain("no-floating-promises")
+    expect(existsSync(join(root, ".prettierrc"))).toBe(false)
+    const manifest = JSON.parse(read("package.json")) as Record<string, object>
+    expect(manifest["scripts"]).toMatchObject({ dev: "glyria dev", lint: "eslint ." })
+    expect(manifest["scripts"]).not.toHaveProperty("format")
+    expect(Object.keys(manifest["devDependencies"]!)).toEqual(
+      expect.arrayContaining(["eslint", "typescript", "typescript-eslint"]),
+    )
+  })
+
+  it("asks for the tools the project does not have", async () => {
+    write("eslint.config.mjs", "export default []")
+    const question = vi.fn(async () => true)
+    await init(root, {}, question)
+    expect(question.mock.calls).toEqual([["Set up Prettier, to format the code?"]])
+    expect(existsSync(join(root, ".prettierrc"))).toBe(true)
+    expect(existsSync(join(root, "eslint.config.js"))).toBe(false)
+  })
+
+  it("sets up no tool when the answer is no, or when nobody can answer", async () => {
+    await init(join(root, "no"), {}, async () => false)
+    await init(join(root, "script"))
+    for (const folder of ["no", "script"]) {
+      expect(existsSync(join(root, folder, ".prettierrc"))).toBe(false)
+      expect(read(`${folder}/package.json`)).not.toContain("eslint")
+    }
+  })
+
+  it("writes nothing when a question is cancelled", async () => {
+    await expect(init(join(root, "bot"), {}, async () => undefined)).rejects.toThrow("Cancelled")
+    expect(existsSync(join(root, "bot"))).toBe(false)
+  })
+
+  it("does not replace the configuration of a tool", async () => {
+    write(".prettierrc.json", "{}")
+    await expect(init(root, { prettier: true })).rejects.toThrow("created:\n.prettierrc.json")
+    expect(existsSync(join(root, "package.json"))).toBe(false)
+  })
+
+  it("creates files that already follow the Prettier configuration", async () => {
+    await init(root, { prettier: true, eslint: true })
+    const style = JSON.parse(read(".prettierrc")) as object
+    const paths = [...template().map(([path]) => path), "eslint.config.js", "package.json"]
+    for (const path of paths.filter((name) => !name.startsWith(".env"))) {
+      expect(await check(read(path), { ...style, filepath: path }), path).toBe(true)
+    }
   })
 
   it("explains an invalid package.json", async () => {

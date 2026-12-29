@@ -1,5 +1,6 @@
 import { CliError } from "../cliError.js"
 import { version } from "../version.js"
+import type { Tool } from "./tools.js"
 
 interface Manifest {
   name?: string
@@ -39,18 +40,28 @@ const parse = (text: string): Manifest => {
 /**
  * Content of `package.json`. In an existing one, such as after `npm install @glyria/bot`, only
  * missing entries are added, and `type`, which a bot needs.
+ * @param tools - Optional tools to install
  */
-export const packageJson = (folder: string, existing?: string): string => {
+export const packageJson = (
+  folder: string,
+  existing: string | undefined,
+  tools: readonly Tool[],
+): string => {
   const manifest: Manifest = existing
     ? parse(existing)
     : { name: packageName(folder), private: true }
-  const { dependencies, devDependencies: tools, scripts: known, ...rest } = manifest
+  const { dependencies, devDependencies: installed, scripts: known, ...rest } = manifest
   const completed: Manifest = {
     ...rest,
     type: "module",
-    scripts: { ...scripts, ...known },
+    scripts: Object.assign({}, scripts, ...tools.map((tool) => tool.scripts), known),
     dependencies: { "@glyria/bot": `^${version}`, ...dependencies },
-    devDependencies: { ...devDependencies, ...tools },
+    devDependencies: Object.assign(
+      {},
+      devDependencies,
+      ...tools.map((tool) => tool.devDependencies),
+      installed,
+    ),
   }
   return `${JSON.stringify(completed, null, 2)}\n`
 }

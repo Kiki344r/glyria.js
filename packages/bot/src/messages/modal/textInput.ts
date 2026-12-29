@@ -3,11 +3,12 @@ import { ComponentType, TextInputStyle } from "discord-api-types/v10"
 import { builder, compact } from "../shared/builder.js"
 import type { MessageBuilder } from "../shared/builder.js"
 import { checkCustomId, checkMaxLength, checkRange, fail, named } from "../shared/checks.js"
+import type { ModalFieldBuilder } from "./modalField.js"
 
 /** Options of {@link textInput}. */
-export interface TextInputOptions {
+export interface TextInputOptions<Id extends string = string, Required extends boolean = boolean> {
   /** 1 to 100 characters, unique in the modal. */
-  customId: string
+  customId: Id
   /** `"paragraph"` takes several lines. Defaults to `"short"`. */
   style?: "short" | "paragraph"
   /** From 0 to 4,000. */
@@ -15,7 +16,7 @@ export interface TextInputOptions {
   /** From 1 to 4,000. */
   maxLength?: number
   /** Defaults to `true`. */
-  required?: boolean
+  required?: Required
   /** Text already written, 4,000 characters at most. */
   value?: string
   /** Shown while empty, 100 characters at most. */
@@ -29,7 +30,12 @@ export interface TextInputOptions {
  *
  * const reason = label({ label: "Reason" }, textInput({ customId: "reason", style: "paragraph" }))
  */
-export const textInput = (options: TextInputOptions): MessageBuilder<APITextInputComponent> =>
+export const textInput = <const Id extends string, const Required extends boolean = true>(
+  options: TextInputOptions<Id, Required>,
+): MessageBuilder<APITextInputComponent> &
+  ModalFieldBuilder<{
+    readonly [Name in Id]: Required extends true ? "textInput" : "textInput?"
+  }> =>
   builder(() => {
     const element = named("Text input", options.customId)
     checkCustomId(element, options.customId)

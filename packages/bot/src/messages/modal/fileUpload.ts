@@ -10,11 +10,12 @@ import {
   fail,
   named,
 } from "../shared/checks.js"
+import type { ModalFieldBuilder } from "./modalField.js"
 
 /** Options of {@link fileUpload}. */
-export interface FileUploadOptions {
+export interface FileUploadOptions<Id extends string = string> {
   /** 1 to 100 characters, unique in the modal. */
-  customId: string
+  customId: Id
   /** Fewest files, from 0 to 10. Defaults to 1. */
   minValues?: number
   /** Most files, from 1 to 10. Defaults to 1. */
@@ -38,7 +39,10 @@ export interface FileUploadOptions {
  *   fileUpload({ customId: "proof", fileTypes: ["image"], maxValues: 3 }),
  * )
  */
-export const fileUpload = (options: FileUploadOptions): MessageBuilder<APIFileUploadComponent> =>
+export const fileUpload = <const Id extends string>(
+  options: FileUploadOptions<Id>,
+): MessageBuilder<APIFileUploadComponent> &
+  ModalFieldBuilder<{ readonly [Name in Id]: "fileUpload" }> =>
   builder(() => {
     const element = named("File upload", options.customId)
     checkCustomId(element, options.customId)

@@ -17,6 +17,7 @@ import {
   fail,
   named,
 } from "../shared/checks.js"
+import type { FieldsOf, ModalFieldBuilder } from "./modalField.js"
 
 /** Options of {@link label}. */
 export interface LabelOptions {
@@ -50,17 +51,17 @@ const checkInModal = (component: APIComponentInLabel): void => {
  * The title of a field of a modal, around a text input, a select menu, a file upload, a radio
  * group, a checkbox, a checkbox group or a color picker.
  */
-export const label = (
+export const label = <const Field extends Encodable<APIComponentInLabel>>(
   options: LabelOptions,
-  component: Encodable<APIComponentInLabel>,
-): MessageBuilder<APILabelComponent> =>
+  component: Field,
+): MessageBuilder<APILabelComponent> & ModalFieldBuilder<FieldsOf<Field>> =>
   builder(() => {
     const element = named("Label", options.label)
     checkText(element, "label", options.label, 45)
     if (options.description !== undefined) {
       checkText(element, "description", options.description, 100)
     }
-    const data = encode(component)
+    const data = encode<APIComponentInLabel>(component)
     checkInModal(data)
     return compact<APILabelComponent>({
       type: ComponentType.Label,

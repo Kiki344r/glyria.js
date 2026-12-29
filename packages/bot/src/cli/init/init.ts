@@ -1,30 +1,41 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, dirname, join, relative, resolve } from "node:path"
+import { ask, canAsk } from "../ask.js"
 import { CliError } from "../cliError.js"
 import { bold, output } from "../output.js"
 import { mergeGitignore } from "./mergeGitignore.js"
 import { packageJson } from "./packageJson.js"
 import { template } from "./template.js"
+import { type Tool, type ToolName, tools } from "./tools.js"
+
+/** Tools to set up. */
+export type InitOptions = Partial<Record<ToolName, boolean>>
 
 /**
  * `glyria init`: creates a project in the current folder, or in a new one. Nothing is written when
  * a file would be overwritten. `package.json`, `.gitignore` and `.env` can already exist, since npm,
  * GitHub and the developer create them first: they are completed or kept.
  * @param name - Folder of the project
+ * @param options - Tools to set up. With at least one, nothing is asked
+ * @param question - Asks a question, when someone can answer
  */
-export const init = async (name?: string): Promise<void> => {
+export const init = async (
+  name?: string,
+  options: InitOptions = {},
+  question: typeof ask | undefined = canAsk() ? ask : undefined,
+): Promise<void> => {
   const root = resolve(name ?? ".")
   const read = (path: string): string | undefined =>
     existsSync(join(root, path)) ? readFileSync(join(root, path), "utf8") : undefined
 
   const files = new Map(template())
-  const conflicts = [...files.keys()].filter((path) => existsSync(join(root, path)))
-  if (conflicts.length) {
-    throw new CliError(
-      `These files already exist, so nothing was created:\n${conflicts.join("\n")}\nUse another folder: \`glyria init my-bot\`.`,
-    )
+  refuseConflicts([...files.keys()].filter((path) => existsSync(join(root, path))))
+  const chosen = await chooseTools(root, options, question)
+  for (const tool of chosen) {
+    refuseConflicts(configurationOf(tool, root))
+    for (const [path, content] of Object.entries(tool.files)) files.set(path, content)
   }
-  files.set("package.json", packageJson(basename(root), read("package.json")))
+  files.set("package.json", packageJson(basename(root), read("package.json"), chosen))
   files.set(".gitignore", mergeGitignore(read(".gitignore")))
   const environment = files.get(".env.example")!
   if (read(".env") === undefined) files.set(".env", environment)
@@ -36,6 +47,36 @@ export const init = async (name?: string): Promise<void> => {
   }
   output.success(`Your bot is ready in ${bold(root)}`)
   output.plain(nextSteps(relative(process.cwd(), root), existsSync(join(root, "node_modules"))))
+}
+
+const refuseConflicts = (paths: readonly string[]): void => {
+  if (!paths.length) return
+  throw new CliError(
+    `These files already exist, so nothing was created:\n${paths.join("\n")}\nUse another folder: \`glyria init my-bot\`.`,
+  )
+}
+
+const configurationOf = ({ configuration }: Tool, root: string): string[] =>
+  existsSync(root) ? readdirSync(root).filter((name) => configuration.test(name)) : []
+
+const chooseTools = async (
+  root: string,
+  options: InitOptions,
+  question: typeof ask | undefined,
+): Promise<Tool[]> => {
+  const names = Object.keys(tools) as ToolName[]
+  if (!question || names.some((name) => options[name])) {
+    return names.filter((name) => options[name]).map((name) => tools[name])
+  }
+  const chosen: Tool[] = []
+  for (const tool of names.map((name) => tools[name])) {
+    // The project already has it, with its own rules.
+    if (configurationOf(tool, root).length) continue
+    const answer = await question(tool.question)
+    if (answer === undefined) throw new CliError("Cancelled, so nothing was created.")
+    if (answer) chosen.push(tool)
+  }
+  return chosen
 }
 
 const nextSteps = (folder: string, isInstalled: boolean): string => {

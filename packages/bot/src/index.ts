@@ -125,6 +125,7 @@ export { fileUpload } from "./messages/modal/fileUpload.js"
 export type { FileUploadOptions } from "./messages/modal/fileUpload.js"
 export { label, modal } from "./messages/modal/modal.js"
 export type { LabelOptions, ModalOptions } from "./messages/modal/modal.js"
+export type { ModalFieldBuilder } from "./messages/modal/modalField.js"
 export { textInput } from "./messages/modal/textInput.js"
 export type { TextInputOptions } from "./messages/modal/textInput.js"
 
