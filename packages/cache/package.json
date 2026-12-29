@@ -1,6 +1,6 @@
 {
   "name": "@glyria/cache",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "Optional in-memory cache for Glyria.js",
   "type": "module",
   "license": "Apache-2.0",
@@ -37,6 +37,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@glyria/core": "2.0.0-dev.1"
+    "@glyria/core": "2.0.0-dev.2"
   }
 }

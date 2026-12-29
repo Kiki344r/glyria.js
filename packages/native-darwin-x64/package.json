@@ -1,6 +1,6 @@
 {
   "name": "@glyria/native-darwin-x64",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "Glyria.js executable for macOS x64",
   "license": "Apache-2.0",
   "author": {

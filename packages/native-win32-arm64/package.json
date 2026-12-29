@@ -1,6 +1,6 @@
 {
   "name": "@glyria/native-win32-arm64",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "Glyria.js executable for Windows arm64",
   "license": "Apache-2.0",
   "author": {

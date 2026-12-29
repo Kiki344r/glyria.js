@@ -1,6 +1,6 @@
 {
   "name": "@glyria/native-linux-x64",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "Glyria.js executable for Linux x64",
   "license": "Apache-2.0",
   "author": {

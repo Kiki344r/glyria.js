@@ -1,6 +1,6 @@
 {
   "name": "@glyria/core",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "Client, events, structures and contracts of Glyria.js",
   "type": "module",
   "license": "Apache-2.0",

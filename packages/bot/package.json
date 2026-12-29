@@ -1,6 +1,6 @@
 {
   "name": "@glyria/bot",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "The Discord bot framework with a clean DX",
   "keywords": [
     "discord",
@@ -50,10 +50,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@glyria/core": "2.0.0-dev.1",
-    "@glyria/gateway": "2.0.0-dev.1",
-    "@glyria/rest": "2.0.0-dev.1",
-    "@glyria/socket": "2.0.0-dev.1",
+    "@glyria/core": "2.0.0-dev.2",
+    "@glyria/gateway": "2.0.0-dev.2",
+    "@glyria/rest": "2.0.0-dev.2",
+    "@glyria/socket": "2.0.0-dev.2",
     "chokidar": "^5.0.0",
     "jiti": "^2.7.0"
   },

@@ -1,6 +1,6 @@
 {
   "name": "@glyria/rest",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-dev.2",
   "description": "Discord API requests for Glyria.js",
   "type": "module",
   "license": "Apache-2.0",
@@ -37,7 +37,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@glyria/core": "2.0.0-dev.1",
-    "@glyria/socket": "2.0.0-dev.1"
+    "@glyria/core": "2.0.0-dev.2",
+    "@glyria/socket": "2.0.0-dev.2"
   }
 }
